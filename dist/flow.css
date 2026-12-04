@@ -1,0 +1,22 @@
+:root{--seam:clamp(16px,2.6vw,45px)}
+/* The edge of each panel overlaps the preceding colour like a fabric hem. */
+main>section:not(:first-child){position:relative;margin-top:calc(-1 * var(--seam));border-radius:52% 48% 0 0 / var(--seam) var(--seam) 0 0}
+main>section:not(:last-child){padding-bottom:calc(var(--seam) + clamp(28px,3vw,52px))}
+main>.campaign{padding-bottom:0}
+.editions{bottom:calc(var(--seam) + 12px)}
+.feature{overflow:hidden}
+main>.feature{padding-bottom:var(--seam)}
+.signature{position:relative;border-radius:40% 60% 0 0 / var(--seam) var(--seam) 0 0;margin-top:calc(-1 * var(--seam))}
+main>.service-desk{padding-bottom:calc(50px + var(--seam))}
+.catalog-tone{display:inline-flex;align-items:center;gap:8px;color:#673646;margin:8px 0;font-size:13px}
+.catalog-tone select{font:inherit;border:1px solid #bea39d;border-radius:18px;padding:5px 8px;background:#fff8f3;color:#512338}
+.look-pin{position:absolute;right:var(--edge);top:20%;border:1px solid #fffc;border-radius:24px;padding:10px 15px;background:#311b23bf;color:white;font-size:13px}
+.look-pin:before{content:'+';margin-right:8px;font-size:18px}
+.salon-slide[data-position=active]{outline:1px solid #ffe9d599;outline-offset:4px}
+.salon-pages{max-width:100%;min-width:0}
+@media(max-width:700px){.salon-pages{gap:3px}.salon-pages button,.salon-pages button[aria-current=true]{width:min(9vw,47px);height:auto;aspect-ratio:1}.campaign-text{padding-bottom:calc(68px + var(--seam))}.look-pin{top:8%;font-size:12px}.catalog-tone{flex-wrap:wrap}}
+
+.catalog-help{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;justify-content:flex-end}
+.catalog-help a,.questions details a{text-decoration:underline;text-underline-offset:4px;color:var(--wine);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.salon-slide{transition:transform .26s ease-out,opacity .22s,filter .22s}.salon-wash div{transition-duration:.38s}}
+@media(max-width:600px){.catalog-help{display:grid;gap:4px;justify-items:end}.catalog-help a{font-size:12px}}

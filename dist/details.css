@@ -1,0 +1,73 @@
+body:has(dialog[open]) { overflow: hidden; }
+dialog[open] {
+  position: fixed; inset: 0 0 0 auto; margin: 0;
+  width: min(490px,100%); height: 100dvh; max-width: 100%; max-height: 100dvh;
+  padding: 0; overflow: hidden; box-shadow: -14px 0 65px #20111724;
+}
+dialog[open][data-panel="piece"] { width: min(910px,100%); }
+dialog .inside { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 63px clamp(20px,3vw,44px) 40px; }
+dialog .close { top: 10px; right: 14px; font-size: 29px; font-weight: 300; }
+dialog h2:focus { outline: none; }
+dialog .piece-layout { display: grid; grid-template-columns: 1.06fr 1fr; gap: clamp(20px,2.5vw,36px); align-items: start; }
+dialog .piece-image { width: 100%; aspect-ratio: 1; }
+dialog .piece-copy h2, dialog .order-sheet h2 { margin: 10px 0 14px; font-size: clamp(38px,4vw,64px); }
+dialog .piece-copy .meta { margin-top: 0; }
+dialog .piece-description { margin: 0 0 24px; color: #615257; }
+dialog .selection-form fieldset { border: 0; padding: 0; margin: 0; }
+dialog .selection-form legend { border-top: 1px solid var(--line); width: 100%; padding: 16px 0 12px; font-size: 14px; font-weight: 600; }
+dialog .order-fields { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; }
+dialog .order-fields label,dialog .row-qty { display: grid; gap: 4px; font-size: 13px; }
+dialog .order-fields select, dialog .order-fields input, dialog .row-qty input { width: 100%; min-width: 0; height: 40px; padding: 4px 6px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 16px; }
+dialog .order-primary { display: block; width: 100%; padding: 13px 14px; text-align: center; background: var(--wine); color: #fff8f1; margin-top: 19px; font-size: 15px; }
+dialog .order-primary:hover { background: #491527; }
+dialog .piece-copy .note { margin: 14px 0 0; line-height: 1.5; }
+dialog .related-pieces { border-top: 1px solid var(--line); margin-top: 30px; padding-top: 18px; }
+dialog .related-pieces h3 { margin: 0 0 12px; font-size: 27px; }
+dialog .related-pieces>div { display: grid; grid-template-columns: repeat(2,1fr); gap: 15px; }
+dialog .related-item { padding: 0; display: flex; align-items: center; gap: 10px; text-align: left; font-family: var(--serif); font-size: 21px; line-height: 1.1; }
+dialog .related-item img { width: 56px; height: 64px; object-fit: cover; }
+dialog .order-line { display: grid; grid-template-columns: 65px 1fr 66px; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+dialog .order-thumb { padding: 0; }
+dialog .order-thumb img { width: 100%; aspect-ratio: 1; display: block; }
+dialog .order-line-detail { display: grid; justify-items: start; gap: 1px; }
+dialog .order-name { font: 24px/1 var(--serif); text-align: left; padding: 0; }
+dialog .order-line-detail span { font-size: 13px; color:#6a595e; }
+dialog .order-remove, dialog .order-back { text-decoration: underline; text-underline-offset: 4px; font-size: 14px; padding: 7px 0; }
+dialog .order-back { margin-top: 12px; }
+@media(max-width:650px) {
+  dialog .piece-layout { display: block; }
+  dialog .inside { padding: 52px 20px 30px; }
+  dialog .piece-image { max-width: min(100%,43dvh); margin: 0 auto 20px; }
+  dialog .related-item img { width: 42px; height: 49px; }
+  dialog .related-item { font-size: 18px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  dialog[open] { animation: piece-open .26s cubic-bezier(.2,.7,.2,1); }
+  @keyframes piece-open { from { opacity: .2; transform: translateX(32px); } to { opacity: 1; transform: translateX(0); } }
+}
+.assortment{margin-top:1.5rem;border-block:1px solid var(--line);padding-block:.7rem}
+.assortment summary{font-size:15px;cursor:pointer}
+.assort-scroll{overflow-x:auto}
+.assortment table{width:100%;border-collapse:collapse;table-layout:fixed}
+.assortment caption{text-align:left;margin:1rem 0 .5rem;font-size:13px}
+.assortment th{font:normal 12px/1.3 Arial,sans-serif;text-align:center;padding:4px 0}
+.assortment th:first-child{width:52px;text-align:left}
+.assortment td{padding:2px}
+.assortment td input{width:100%;min-width:0;padding:8px 2px;font-size:14px;text-align:center;border:1px solid var(--line);appearance:textfield}
+.assortment td input::-webkit-inner-spin-button{appearance:none}
+.assortment .assort-feedback{font-size:13px;color:var(--wine)}
+.order-set-thumb{display:flex;align-items:center}
+.order-set-thumb img{width:55%;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--paper)}
+.order-set-thumb img+img{margin:-6px 0 0 -10%}
+.set-order-form{display:flex;align-items:end;gap:18px;flex-wrap:wrap;margin:20px 0 12px}
+.set-order-form label{display:grid;font-size:14px}
+.set-order-form input{width:95px;text-align:center}
+.set-order-form output{font-size:14px}
+.set-order-form button{background:var(--wine);color:white;padding:12px 18px}
+.mobile-selection,.mobile-selection[hidden]{display:none}
+@media(max-width:700px){.mobile-selection:not([hidden]){position:fixed;display:block;right:15px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;padding:10px 15px;background:var(--wine);border:1px solid #fff8ef55;color:#fff;font-size:14px}.set-order-form{gap:12px}}
+.product-price,.piece-price{display:block;color:var(--wine);font-size:15px;margin:5px 0}
+.variant-status,.assort-feedback{font-size:14px}
+.variant-status:empty,.assort-feedback:empty{display:none}
+.assortment input:disabled{background:#d9d2cb66;color:#817674}
+.order-primary:disabled{opacity:.5;cursor:not-allowed}

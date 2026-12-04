@@ -1,0 +1,10 @@
+ACTUALIZACION ROMMELL — portada, redes, colecciones y carrusel
+
+INSTALACION
+1. Copia este ZIP a la carpeta del proyecto Rommell-Editor.
+2. Extrae el contenido sobre la carpeta existente y acepta reemplazar los archivos incluidos.
+3. No borres ni reemplaces dist/catalog-data.js; tus prendas y fotos existentes se conservan.
+4. Desde Git Bash, situado en Rommell-Editor, ejecuta: py -3 abrir_panel.py
+5. En el panel, abre “Portada y redes” para configurar los enlaces y la colección de temporada.
+
+El ZIP incluye una portada de muestra en /portada y solo los archivos necesarios para aplicar los cambios. No sustituye el catálogo.

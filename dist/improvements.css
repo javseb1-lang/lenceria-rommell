@@ -1,0 +1,173 @@
+/* Rommell storefront adjustments: clear collection navigation, a slow seamless carousel, and a seasonal wardrobe. */
+#collection-nav{display:flex;align-items:center;gap:clamp(10px,1.5vw,24px);min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9b6a73 transparent}
+#collection-nav a{white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;font-size:clamp(12px,.95vw,15px)}
+.portada-rommell:after{background:linear-gradient(90deg,#210c17bd 0%,#2b101c70 38%,#2b101c08 75%,transparent 100%),linear-gradient(0deg,#1c0b1555,transparent 36%)}
+.portada-rommell>.portada-media{position:absolute;z-index:-2;inset:0;display:block;width:100%;height:100%}
+.portada-media .portada-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 43%}
+.portada-marca{position:absolute;z-index:0;left:clamp(28px,6vw,95px);top:50%;transform:translateY(-50%);width:min(27vw,410px);height:auto;filter:drop-shadow(0 8px 20px #15050b55)}
+.portada-identidad{display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.salon{display:block;padding:clamp(30px,4vw,58px) 0 24px;overflow:hidden;background:radial-gradient(ellipse at 50% 4%,#754151 0%,#431c2d 48%,#351522 100%)}
+.salon-heading{max-width:1450px;margin:0 auto clamp(20px,3vw,38px);padding:0 var(--edge);display:flex;align-items:end;justify-content:space-between;gap:24px}
+.salon-heading h2{font:normal clamp(34px,4vw,60px)/1.05 var(--serif);margin:0;color:#fff3e7}
+.salon-heading p{margin:8px 0 0;color:#f3dfd7}
+.salon-play{flex:none;min-width:106px;min-height:44px;border-radius:28px;padding:8px 18px;color:#fff7ef;border:1px solid #fff8;background:#ffffff0b}
+.salon-stage{height:clamp(245px,31vw,430px);position:relative;overflow:hidden;perspective:none;touch-action:pan-y;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.salon-track{height:100%;width:max-content;display:flex;align-items:center;animation:rommell-marquee var(--marquee-duration,70s) linear infinite;will-change:transform}
+.salon-track.is-paused{animation-play-state:paused}
+.salon-slide{position:relative;inset:auto;flex:0 0 clamp(200px,23vw,330px);width:clamp(200px,23vw,330px);height:88%;margin:0 clamp(8px,1.15vw,18px) 0 0;padding:8px;border:1px solid #f7e7d145;border-radius:46% 46% 9px 9px;background:linear-gradient(155deg,#f3e2d1,#d7bdad);box-shadow:0 16px 38px #17081155;overflow:hidden;transform:none!important;opacity:1!important;filter:none!important;transition:box-shadow .25s ease}
+.salon-slide:hover,.salon-slide:focus-visible{box-shadow:0 20px 42px #17081190,0 0 0 2px #f4d4aa}
+.salon-slide img{width:100%;height:100%;display:block;object-fit:contain;border-radius:46% 46% 5px 5px;background:#eee4dc}
+@keyframes rommell-marquee{to{transform:translateX(-50%)}}
+.catalog .products .load-more{grid-column:1/-1;justify-self:center;min-width:190px;min-height:48px;margin:26px 0;padding:11px 22px;border:1px solid #69213a;border-radius:28px;background:#69213a;color:#fffaf6;font:600 15px var(--ui);cursor:pointer}
+.catalog .products .load-more:hover{background:#4c1529}
+.feature-navidad{overflow:hidden;background:radial-gradient(ellipse at 90% 15%,#bd915a33,transparent 36%),linear-gradient(125deg,#2a101b,#4b1728 62%,#24101a)}
+.feature-navidad .stage.seasonal-wardrobe{display:grid;place-items:center;padding:clamp(24px,5vw,70px);min-height:clamp(430px,46vw,640px);background:radial-gradient(ellipse,#b8895940,transparent 65%)}
+.wardrobe-frame{position:relative;isolation:isolate;width:min(100%,560px);height:clamp(340px,38vw,530px);padding:14px;border:8px solid #8d633c;border-bottom-width:18px;border-radius:14px 14px 4px 4px;background:linear-gradient(90deg,#b58955,#382019 9%,#241319 91%,#b58955);box-shadow:0 30px 50px #10070b99,inset 0 0 0 2px #d7b87c}
+.wardrobe-frame:before{content:"";position:absolute;inset:0 9% 0;background:linear-gradient(180deg,#28161c,#120e12 72%,#38221a);z-index:-1}
+.wardrobe-frame>img{display:block;width:100%;height:100%;object-fit:contain;background:linear-gradient(180deg,#28161c,#120e12 75%,#38221a);box-shadow:0 8px 24px #0008}
+.wardrobe-door{position:absolute;z-index:2;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#623920 0 9px,#8d633c 10px 14px,#4a2b1d 15px 24px);border:3px solid #c9a56d;box-shadow:inset 0 0 14px #160a0a,0 5px 16px #10070b66;animation-duration:2.3s;animation-fill-mode:forwards;animation-timing-function:cubic-bezier(.2,.75,.25,1)}
+.wardrobe-door-left{left:0;transform-origin:left;animation-name:wardrobe-open-left}
+.wardrobe-door-right{right:0;transform-origin:right;animation-name:wardrobe-open-right}
+@keyframes wardrobe-open-left{to{transform:perspective(650px) rotateY(-72deg)}}
+@keyframes wardrobe-open-right{to{transform:perspective(650px) rotateY(72deg)}}
+.wardrobe-star{position:absolute;z-index:3;color:#f0d79d;font-style:normal;text-shadow:0 0 12px #ffe6a4;animation:star-glimmer 2.8s ease-in-out infinite alternate}
+.star-one{top:8%;right:8%;font-size:29px}.star-two{left:7%;bottom:14%;font-size:23px;animation-delay:.9s}
+@keyframes star-glimmer{from{opacity:.42;transform:scale(.88)}to{opacity:1;transform:scale(1.08)}}
+.feature-navidad .fantasy-copy{padding:clamp(28px,6vw,88px);align-self:center}
+.feature-navidad .over{color:#e9ce9e;letter-spacing:.15em}
+.feature-navidad h2{color:#fff3e9;font-size:clamp(42px,5vw,76px);line-height:1.02}
+.feature-navidad p{max-width:34ch;color:#f4e8e2}
+.feature-navidad[data-season="navidad"] .wardrobe-star{color:#efd596}
+.feature-navidad[data-season="especial"] .wardrobe-star{color:#efb8c2}
+@media(max-width:760px){
+  #collection-nav{grid-column:1/-1;grid-row:2;justify-content:flex-start;margin:0 calc(var(--edge)*-1);padding:0 var(--edge);gap:17px}
+  .salon-heading{align-items:center}.salon-heading h2{font-size:36px}.salon-heading p{font-size:14px}
+  .salon-stage{height:clamp(240px,68vw,350px)}.salon-slide{flex-basis:min(55vw,250px);width:min(55vw,250px);height:90%}
+  .feature-navidad .stage.seasonal-wardrobe{min-height:400px;padding:22px}
+  .wardrobe-frame{height:350px;width:min(100%,420px)}
+}
+@media(max-width:650px){.portada-rommell>.portada-media{inset:0}.portada-media .portada-foto{object-position:center center}.portada-marca{top:7%;left:4%;transform:none;width:min(41vw,285px)}.portada-rommell:after{background:linear-gradient(90deg,#1c0b1520,transparent 70%),linear-gradient(0deg,#1c0b1530,transparent 55%)}}
+@media(prefers-reduced-motion:reduce){.wardrobe-door,.wardrobe-star{animation-duration:.01ms;animation-iteration-count:1}.salon-track{animation-duration:180s}}
+.feature-navidad .wardrobe-frame>img{height:100%;min-height:0;object-fit:contain}
+.catalog{background:radial-gradient(ellipse at 5% 0%,#e9d2c5,transparent 48%),linear-gradient(130deg,#fff9f0,#f5e6e0);color:#422231}
+.catalog-mast{border-color:#bc9976}.catalog-mast h2 em{color:#78233d}
+.catalog .card .photo{background:#eaded5;box-shadow:0 7px 24px #51233714}
+.season-gallery{padding:clamp(40px,6vw,85px) var(--edge);text-align:center;color:#fff3df;background:radial-gradient(ellipse at top,#652b40,#2d101c 80%)}
+.season-heading{display:block;position:static;border:0;background:none;padding:0;color:inherit}
+.season-heading small{letter-spacing:.2em;color:#f1cd91}.season-heading h2{font:normal clamp(38px,5vw,74px)/1.05 var(--serif);margin:12px 0 28px}
+.season-stage{max-width:700px;margin:auto}.season-photo{width:min(100%,460px);background:#f5e8da;padding:10px 10px 0;color:#461a2a;border:1px solid #d4b183;border-radius:150px 150px 8px 8px;overflow:hidden}
+.season-photo img{display:block;width:100%;height:clamp(240px,37vw,460px);object-fit:contain;border-radius:inherit}.season-photo span{display:block;padding:12px;font:24px var(--serif)}
+.season-controls{display:flex;gap:15px;align-items:center;justify-content:center;margin-top:18px}.season-controls[hidden]{display:none}.season-controls button{color:inherit;border:1px solid #ba957a;border-radius:30px;min-width:44px;min-height:44px;padding:0 14px}
+.season-gallery[data-christmas=true] .season-heading small:before,.season-gallery[data-christmas=true] .season-heading small:after{content:"✦";padding:0 12px}
+footer.signature{background:#28121b;color:#fff3df;border-top:2px solid #b08b61;display:flex;align-items:center;justify-content:space-between;gap:28px;flex-wrap:wrap;padding:36px var(--edge)}
+.footer-mark{display:block;width:95px;height:auto}footer.signature h3{color:#f4d6aa}
+#redes-rommell .social-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;padding:0 14px;margin:0;color:#fff3df;border-radius:24px;border-color:#aa846c;opacity:1}
+#redes-rommell .social-link.is-pending{color:#ddc6bc;background:transparent}
+
+/* Marcos de la galería Rommell */
+.salon {
+  background:radial-gradient(ellipse at 50% 100%,#693245,transparent 70%),#361424;
+  border-block:1px solid #ad8559;
+}
+.salon .salon-slide {
+  --mount:clamp(12px,1.2vw,20px);
+  box-sizing:border-box;
+  padding:var(--mount);
+  border:1px solid #ddc399;
+  border-radius:30px 7px;
+  background:linear-gradient(132deg,#ffefd7,#d2ae83 43%,#f8e4c8 70%,#caa27b);
+  box-shadow:inset 0 0 0 3px #482337,inset 0 0 0 4px #c4a47c,0 8px 16px #200f1e66;
+}
+.salon .salon-slide img {
+  box-sizing:border-box;
+  padding:4px;
+  border-radius:18px 3px;
+  background:#faf2e9;
+  object-fit:contain;
+}
+.salon .salon-slide::after {
+  content:"";position:absolute;bottom:4px;left:50%;width:7px;height:7px;
+  transform:translateX(-50%) rotate(45deg);background:#6d3443;border:1px solid #f5d4a1;
+}
+.season-gallery {
+  --velvet:#542535;
+  padding-inline:clamp(18px,6vw,90px);
+  background:radial-gradient(ellipse at 50% 38%,#78464d,transparent 63%),#341722;
+}
+.season-gallery[data-christmas=true] {
+  --velvet:#1d4037;
+  background:radial-gradient(ellipse at 52% 30%,#416051,transparent 62%),linear-gradient(165deg,#132f29,#10221f 70%,#241720);
+}
+.season-stage{position:relative;width:min(100%,620px);padding-block:20px;margin:auto}
+.season-photo {
+  position:relative;box-sizing:border-box;width:min(100%,440px);
+  padding:clamp(16px,2.3vw,32px) clamp(16px,2.3vw,32px) 0;
+  border:1px solid #d6ad70;border-radius:80px 80px 8px 8px;
+  color:#ffe9c7;background:var(--velvet);
+  box-shadow:inset 0 0 0 4px var(--velvet),inset 0 0 0 5px #c9a16c,inset 0 0 0 8px var(--velvet),inset 0 0 0 9px #ac875b77,0 18px 36px #07130f55;
+}
+.season-photo img{
+  box-sizing:border-box;height:clamp(290px,40vw,475px);padding:14px;
+  background:#f6ede0;border-radius:52px 52px 3px 3px;border:1px solid #ead2ae;
+  object-fit:contain;
+}
+.season-photo span{padding:14px 8px 18px;font:normal clamp(20px,2.2vw,31px)/1.16 var(--serif)}
+.season-controls button:focus-visible,.season-photo:focus-visible,.salon .salon-slide:focus-visible{outline:3px solid #ffe3a9;outline-offset:2px}
+.season-controls button:hover{background:#fff2}
+@media(max-width:600px){.season-stage{width:min(100%,370px)}.season-photo{width:94%}.season-photo img{height:clamp(260px,75vw,380px)}}
+.season-gallery[data-christmas=true] .season-stage:has(.season-photo)::before,.season-gallery[data-christmas=true] .season-stage:has(.season-photo)::after{content:"";position:absolute;z-index:1;pointer-events:none;top:0;width:clamp(46px,10vw,105px);aspect-ratio:100/135;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20135%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23c7a476%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M4%205%20Q34%2039%2089%2049%20M19%2021%20Q28%2060%2048%2080%22%2F%3E%3Cpath%20d%3D%22M13%2015%20q2%20-8%20-2%20-14%20M13%2015%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M20%2022%20q2%20-8%20-2%20-14%20M20%2022%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M28%2028%20q2%20-8%20-2%20-14%20M28%2028%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M36%2033%20q2%20-8%20-2%20-14%20M36%2033%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M44%2037%20q2%20-8%20-2%20-14%20M44%2037%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M52%2041%20q2%20-8%20-2%20-14%20M52%2041%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M60%2044%20q2%20-8%20-2%20-14%20M60%2044%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M68%2046%20q2%20-8%20-2%20-14%20M68%2046%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M76%2048%20q2%20-8%20-2%20-14%20M76%2048%20q-7%201%20-13%20-2%22%2F%3E%3Cpath%20d%3D%22M24%2037%20l3%20-11%20M24%2037%20l-10%20-5%22%2F%3E%3Cpath%20d%3D%22M28%2047%20l3%20-11%20M28%2047%20l-10%20-5%22%2F%3E%3Cpath%20d%3D%22M33%2057%20l3%20-11%20M33%2057%20l-10%20-5%22%2F%3E%3Cpath%20d%3D%22M38%2066%20l3%20-11%20M38%2066%20l-10%20-5%22%2F%3E%3Cpath%20d%3D%22M43%2074%20l3%20-11%20M43%2074%20l-10%20-5%22%2F%3E%3Cpath%20d%3D%22M65%2045v33%22%2F%3E%3Ccircle%20cx%3D%2265%22%20cy%3D%2292%22%20r%3D%2213%22%20fill%3D%22%23823044%22%2F%3E%3Cpath%20d%3D%22M62%2078h6v3h-6z%20M65%2081q-11%2011%200%2023%20M65%2081q11%2011%200%2023%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.season-gallery[data-christmas=true] .season-stage::before{left:0}.season-gallery[data-christmas=true] .season-stage::after{right:0;transform:scaleX(-1)}
+
+.salon .orbita{mask-image:none;overflow:hidden}
+.orbita .salon-track{display:block;position:relative;width:100%;height:100%;animation:none;will-change:auto}
+.orbit-card{box-sizing:border-box;position:absolute;left:50%;top:45%;width:clamp(165px,24vw,305px);height:78%;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;padding:7px 7px 2px;color:#55263b;background:#fff4df;border:1px solid #d2aa73;border-radius:32px 32px 6px 6px;box-shadow:0 10px 25px #220c1f60;will-change:transform}
+.orbit-card img{width:100%;height:100%;object-fit:contain;border-radius:24px 24px 2px 2px;background:#f2e9df}
+.orbit-card span{font:clamp(16px,1.8vw,24px) var(--serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px}
+.orbita:after{position:absolute;content:"";width:82%;height:16%;border:1px solid #c29c6740;border-radius:50%;left:9%;bottom:7%;pointer-events:none;z-index:-1}
+.season-gallery .season-stage{width:min(100%,620px);max-width:none;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,24px)}
+.season-gallery .season-photo{width:calc((100% - clamp(10px,2vw,24px))/2);max-width:440px;flex:none}
+.season-gallery .season-photo img{height:auto;aspect-ratio:440/475;padding:14px}
+.season-gallery .season-photo[hidden]{display:none}
+.season-gallery[data-christmas=true] .season-heading{position:relative}
+.season-gallery[data-christmas=true] .season-heading:before{content:"";display:block;width:76px;height:93px;margin:0 auto 9px;background:url("assets/arbol-rommell.svg") center/contain no-repeat}
+@media(max-width:759px){.season-gallery .season-photo{width:min(100%,440px)}.season-gallery .season-photo img{height:clamp(290px,40vw,475px);aspect-ratio:auto}}
+@media(max-width:600px){.season-gallery .season-stage{width:min(100%,370px)}.season-gallery .season-photo{width:94%}.season-gallery .season-photo img{height:clamp(260px,75vw,380px)}}
+
+/* Vitrinas de diciembre */
+.season-gallery[data-christmas=true]{
+ background:radial-gradient(ellipse at 12% 78%,#64314355,transparent 42%),radial-gradient(ellipse at 80% 20%,#4e6555aa,transparent 58%),linear-gradient(120deg,#122e29,#243d33 52%,#321c2a);
+}
+@media(min-width:760px){.season-gallery[data-christmas=true] .season-stage{width:min(100%,758px)}}
+.season-gallery[data-christmas=true] .season-photo{padding:clamp(10px,1.2vw,16px) clamp(10px,1.2vw,16px) 0;background:linear-gradient(145deg,#193e32,#2c3831 65%,#4c2532)}
+.season-gallery[data-christmas=true] .season-photo img{padding:2px; background:radial-gradient(ellipse at 60% 30%,#ecdad1,#c6afa7 76%,#ae918c);border-color:#bda180}
+.season-gallery[data-christmas=true] .season-photo span{padding-block:9px 12px}
+.photo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px}
+
+/* Ramitas laterales dentro de la franja de fotos, cuando hay espacio. */
+@media(min-width:1060px){
+ .season-gallery[data-christmas=true] .season-stage:has(.season-photo)::before,
+ .season-gallery[data-christmas=true] .season-stage:has(.season-photo)::after{
+   width:clamp(70px,8vw,114px);aspect-ratio:130/240;top:50%;
+   background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20130%20240%22%20fill%3D%22none%22%3E%3Cg%20stroke%3D%22%23c3a16f%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M8%20221Q89%20160%20104%2049M42%20185Q42%20141%2024%20111M61%20159Q98%20147%20118%20122%22%2F%3E%3Cpath%20d%3D%22M46%20180q-12%20-7%20-15%20-23q12%209%2015%2023m0%200q16%20-2%2023%20-16q-16%205%20-23%2016%22%2F%3E%3Cpath%20d%3D%22M56%20164q-12%20-7%20-15%20-23q12%209%2015%2023m0%200q16%20-2%2023%20-16q-16%205%20-23%2016%22%2F%3E%3Cpath%20d%3D%22M66%20147q-12%20-7%20-15%20-23q12%209%2015%2023m0%200q16%20-2%2023%20-16q-16%205%20-23%2016%22%2F%3E%3Cpath%20d%3D%22M75%20127q-12%20-7%20-15%20-23q12%209%2015%2023m0%200q16%20-2%2023%20-16q-16%205%20-23%2016%22%2F%3E%3Cpath%20d%3D%22M83%20106q-12%20-7%20-15%20-23q12%209%2015%2023m0%200q16%20-2%2023%20-16q-16%205%20-23%2016%22%2F%3E%3Cpath%20d%3D%22M91%2085q-12%20-7%20-15%20-23q12%209%2015%2023m0%200q16%20-2%2023%20-16q-16%205%20-23%2016%22%2F%3E%3Cpath%20d%3D%22M98%2065q-12%20-7%20-15%20-23q12%209%2015%2023m0%200q16%20-2%2023%20-16q-16%205%20-23%2016%22%2F%3E%3Cpath%20d%3D%22M35%20138v24M87%20147v31%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%22170%22%20r%3D%228%22%20fill%3D%22%23803647%22%2F%3E%3Ccircle%20cx%3D%2287%22%20cy%3D%22188%22%20r%3D%2210%22%20fill%3D%22%237b3345%22%2F%3E%3Cpath%20d%3D%22M36%20162q-6%207%20-1%2016M87%20178q-6%2010%200%2020%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23edcf93%22%3E%3Cpath%20d%3D%22m103%2028%202%208%206%202-6%202-2%208-2-8-6-2%206-2z%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%2294%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22116%22%20cy%3D%22103%22%20r%3D%221.6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");opacity:.88;
+ }
+ .season-gallery[data-christmas=true] .season-stage:has(.season-photo)::before{left:auto;right:calc(100% + 14px);transform:translateY(-50%)}
+ .season-gallery[data-christmas=true] .season-stage:has(.season-photo)::after{right:auto;left:calc(100% + 14px);transform:translateY(-50%) scaleX(-1)}
+}
+.season-gallery[data-christmas=true] .season-image-window{overflow:hidden;isolation:isolate;border-radius:50px 50px 3px 3px;aspect-ratio:440/475;background:#d7c2b7}
+.season-gallery[data-christmas=true] .season-image-window img{width:100%;height:100%;display:block;aspect-ratio:auto;object-fit:contain;padding:0;border:0;border-radius:0}
+.season-gallery[data-christmas=true] .season-image-window.tall-source img{transform:scale(1.18)}
+.season-gallery[data-christmas=true] .season-photo{padding:8px 8px 0}
+#collection-nav .temporada-movil{display:none}
+@media(max-width:760px){#collection-nav .temporada-movil{display:inline-flex}}
+.season-gallery[data-theme=bombera]{--velvet:#672a2d;--motif:url(assets/tema-bombera.svg);background:linear-gradient(147deg,transparent 69%,#bd7f5222 69.2%,transparent 70%),radial-gradient(ellipse at top,#843d38,#37191e 75%)}
+.season-gallery[data-theme=colegial]{--velvet:#502e43;--motif:url(assets/tema-colegial.svg);background:repeating-linear-gradient(90deg,transparent 0 43px,#cab18b13 43px 46px),repeating-linear-gradient(0deg,#412e3c 0 40px,#4b3441 40px 46px)}
+.season-gallery[data-theme=policial]{--velvet:#243950;--motif:url(assets/tema-policial.svg);background:linear-gradient(140deg,#101f33,#32495f 55%,#111f32)}
+.season-gallery[data-theme=fantasia]{--velvet:#533447;--motif:url(assets/tema-fantasia.svg);background:radial-gradient(ellipse at top,#72415e,#302038 72%)}
+.season-gallery[data-theme=clasico]{--motif:url(assets/tema-clasico.svg)}
+.season-gallery[data-christmas=false] .season-heading::before{content:"";display:block;width:70px;height:65px;margin:0 auto 7px;background:var(--motif) center/contain no-repeat}
+@media(min-width:1080px){.season-gallery[data-christmas=false] .season-stage:has(.season-photo)::before,.season-gallery[data-christmas=false] .season-stage:has(.season-photo)::after{content:"";position:absolute;width:84px;height:90px;top:44%;pointer-events:none;background:var(--motif) center/contain no-repeat;opacity:.65}.season-gallery[data-christmas=false] .season-stage::before{right:calc(100% + 32px);transform:rotate(-9deg)}.season-gallery[data-christmas=false] .season-stage::after{left:calc(100% + 32px);transform:rotate(9deg)}}
+.season-gallery[data-theme="babydoll"]{--velvet:#794657;--motif:url(assets/tema-babydoll.svg);background:radial-gradient(ellipse at 50% 16%,#794657,#402334 78%)}
+.season-gallery[data-theme="lenceria"]{--velvet:#733747;--motif:url(assets/tema-lenceria.svg);background:radial-gradient(ellipse at 50% 16%,#733747,#371621 78%)}
+.season-gallery[data-theme="interior"]{--velvet:#845d4d;--motif:url(assets/tema-interior.svg);background:radial-gradient(ellipse at 50% 16%,#845d4d,#48362f 78%)}
+.season-gallery[data-theme="corseteria"]{--velvet:#812e3c;--motif:url(assets/tema-corseteria.svg);background:radial-gradient(ellipse at 50% 16%,#812e3c,#391920 78%)}
+.season-gallery[data-theme="pijamas"]{--velvet:#53506f;--motif:url(assets/tema-pijamas.svg);background:radial-gradient(ellipse at 50% 16%,#53506f,#25283e 78%)}

@@ -1,0 +1,30 @@
+@font-face{font-family:Open Sans;src:url('assets/type/sans-Regular.woff') format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:Open Sans;src:url('assets/type/sans-Semibold.woff') format('woff');font-weight:600;font-display:swap}
+:root{--ui:"Open Sans",Arial,sans-serif}
+body{font-family:var(--ui)}
+nav a,.filters button,.styles label,.styles select,.order-fields label,.salon-play{font-family:var(--ui)}
+nav a,.filters button{font-weight:600;letter-spacing:.01em}
+.campaign h1,.salon-caption h3,.atelier-head h2,dialog .piece-copy h2{letter-spacing:-.045em;text-wrap:balance}
+.item strong{line-height:1.15;letter-spacing:-.025em}
+.item .meta,.salon-category,.campaign-label,.atelier-scene small,.over{font:600 .8rem/1.4 var(--ui);letter-spacing:.13em}
+.campaign-link,.salon-open,.lightlink,.wholesale .cta,dialog .order-primary,.inside .cta{
+  display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:11px 23px;
+  background:#fff5e8;color:#451d2a;border:1px solid #f2dcca;border-radius:2px;
+  font:600 .94rem/1.4 var(--ui);letter-spacing:.025em;text-align:center;
+  box-shadow:inset 0 0 0 2px #fff5e8,inset 0 0 0 3px #dbc8be;
+  transition:background-color .2s,box-shadow .2s,transform .2s
+}
+.wholesale .cta,dialog .order-primary,.inside .cta{background:#631d35;color:#fff6ed;border-color:#631d35;box-shadow:inset 0 0 0 2px #631d35,inset 0 0 0 3px #a46c7a}
+@media(hover:hover){:is(.campaign-link,.salon-open,.lightlink,.wholesale .cta,dialog .order-primary,.inside .cta):hover{transform:translateY(-1px);box-shadow:0 4px 12px #20081830}.tools button:hover,.fav:hover{background:#eee4df;border-radius:50%}}
+body :is(button,a,input,select):focus-visible{outline:2px solid #a83a63;outline-offset:3px}
+:is(.salon,.campaign,.feature) :is(button,a):focus-visible{outline-color:#fff6e6}
+.editions button{font:600 .9rem/1.4 var(--ui);padding:10px 3px}
+.salon-play{justify-self:end;display:inline-flex;gap:10px;align-items:center;padding:8px 14px;min-height:44px;color:#fff7ef;border:1px solid #fff7;border-radius:2px;font-size:.875rem}
+.salon-play::before{content:"";width:8px;height:11px;border-inline:3px solid currentColor;box-sizing:border-box}
+.salon-play[data-paused=true]::before{width:0;height:0;border:0;border-left:8px solid currentColor;border-block:5px solid transparent}
+.salon-play:hover{background:#fff2}
+.styles select,dialog .order-fields select,dialog .order-fields input,dialog .row-qty input{min-height:44px;border:1px solid #c1abae;border-radius:2px;padding:7px 10px;background:#fffdfa}
+.view,.zoom-label{font:600 .83rem/1.4 var(--ui)}
+dialog .close{border:1px solid var(--line);border-radius:50%;width:44px;height:44px;line-height:1}
+@media(max-width:700px){.salon-play{grid-column:2;grid-row:1}.item .meta{font-size:.75rem;letter-spacing:.07em}.filters{row-gap:0}.filters button,nav a{min-height:44px}.market{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.campaign-link,.salon-open,.lightlink,.wholesale .cta,dialog .order-primary,.inside .cta{transition:none;transform:none}}

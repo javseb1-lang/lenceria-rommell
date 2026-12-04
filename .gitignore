@@ -1,0 +1,10 @@
+
+# Archivos locales de Rommell
+*.sqlite3
+*.sqlite3-*
+__pycache__/
+.vscode/
+.env
+.env.*
+.dev.vars*
+.wrangler/
