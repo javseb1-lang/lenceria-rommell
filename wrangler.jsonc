@@ -1,0 +1,14 @@
+{
+  "name": "lenceria-rommell",
+  "main": "nube/worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "build": {
+    "command": "python3 nube/build.py && python3 -c \"from pathlib import Path; Path('salida-rommell/.assetsignore').write_text('_worker.js\\n_routes.json\\n')\""
+  },
+  "assets": {
+    "directory": "./salida-rommell",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}
