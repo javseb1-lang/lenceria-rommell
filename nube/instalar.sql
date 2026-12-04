@@ -1,0 +1,74 @@
+begin;
+create schema if not exists rommell;
+revoke all on schema rommell from public, anon, authenticated;
+create table if not exists rommell.catalogo (
+  id boolean primary key check(id), draft jsonb not null, live jsonb not null,
+  revision uuid not null default gen_random_uuid()
+);
+create table if not exists rommell.cupo (mes text primary key, usadas int not null);
+create table if not exists rommell.actividad (
+  dia date not null, producto int not null check(producto between 0 and 1999),
+  tipo text not null check(tipo in ('favorito','consulta')), cantidad bigint not null check(cantidad>=0),
+  primary key(dia,producto,tipo)
+);
+-- Solo la función del servidor puede acceder a este esquema.
+create or replace function public.rommell_api(op text, p jsonb default '{}')
+returns jsonb language plpgsql security definer set search_path = pg_catalog, rommell as $$
+declare
+  c rommell.catalogo; hoy date := (now() at time zone 'America/La_Paz')::date;
+  mes_actual text := to_char(hoy,'YYYY-MM'); usadas int; resultado jsonb; filas jsonb; historico jsonb;
+begin
+  if op='iniciar' then
+    insert into catalogo(id,draft,live) values(true,p,p) on conflict do nothing;
+    return 'true';
+  end if;
+  if op='publico' then return (select live from catalogo where id); end if;
+  if op='actividad' then
+    if p->>'kind' not in ('favorito','consulta') or jsonb_array_length(p->'ids') not between 1 and 2000 then raise exception 'Actividad inválida'; end if;
+    insert into actividad select distinct hoy,i::int,p->>'kind',1 from jsonb_array_elements_text(p->'ids') x(i)
+    on conflict(dia,producto,tipo) do update set cantidad=actividad.cantidad+1;
+    return 'true';
+  end if;
+  if op in ('guardar','confirmar','restaurar') then
+    select * into c from catalogo where id for update;
+    if (p->>'revision') is distinct from c.revision::text then raise sqlstate 'PT409' using message='Otra ventana guardó cambios. Recarga el panel.'; end if;
+    if op='confirmar' and c.live<>c.draft then
+      insert into cupo values(mes_actual,1) on conflict(mes) do update set usadas=cupo.usadas+1 where cupo.usadas<500;
+      if not found then raise sqlstate 'PT409' using message='Alcanzaste las 500 publicaciones del mes.'; end if;
+      update catalogo set live=draft where id;
+    elsif op in ('guardar','restaurar') then
+      if coalesce(p->'model'->>'version','')<>'1' or coalesce(jsonb_array_length(p->'model'->'products'),0) not between 9 and 2000 or exists (
+        select 1 from jsonb_array_elements(p->'model'->'products') with ordinality as prod(v,n)
+        where (v->>'id')::bigint is distinct from n-1
+      ) then raise exception 'Catálogo inválido'; end if;
+      update catalogo set draft=p->'model',revision=gen_random_uuid() where id and draft<>p->'model';
+      if op='restaurar' then
+        if coalesce(p->'backup'->>'formato','')<>'rommell-1' or coalesce(jsonb_typeof(p->'backup'->'daily'),'')<>'array' or coalesce(jsonb_typeof(p->'backup'->'metric'),'')<>'array' then raise exception 'Respaldo inválido'; end if;
+        delete from actividad;
+        insert into actividad select (r->>0)::date,(r->>1)::int,r->>2,(r->>3)::bigint from jsonb_array_elements(p->'backup'->'daily') t(r);
+        -- La versión local también guarda totales anteriores a los reportes diarios.
+        insert into actividad select date '0001-01-01',(r->>0)::int,r->>1,(r->>2)::bigint-coalesce(sum(a.cantidad),0)
+          from jsonb_array_elements(p->'backup'->'metric') t(r) left join actividad a on a.producto=(r->>0)::int and a.tipo=r->>1
+          group by r having (r->>2)::bigint>coalesce(sum(a.cantidad),0);
+      end if;
+    end if;
+  end if;
+  if op in ('reportes','respaldo') then
+    select coalesce(jsonb_agg(jsonb_build_array(producto,tipo,total) order by total desc,producto),'[]') into filas
+      from (select producto,tipo,sum(cantidad) total from actividad where
+        case p->>'dias' when '7' then dia between hoy-6 and hoy when '30' then dia between hoy-29 and hoy else true end group by producto,tipo) q;
+    if op='reportes' then return filas; end if;
+    select coalesce(jsonb_agg(jsonb_build_array(dia,producto,tipo,cantidad)),'[]') into historico from actividad where dia<>date '0001-01-01';
+    return (select jsonb_build_object('formato','rommell-1','model',draft,'publicado',live,'metric',filas,'daily',historico) from catalogo where id);
+  end if;
+  select * into c from catalogo where id;
+  if not found then return null; end if;
+  select coalesce((select q.usadas from cupo q where mes=mes_actual),0) into usadas;
+  resultado:=jsonb_build_object('revision',c.revision,'production',true,'month',mes_actual,'published',usadas,'publicationLimit',500,'quotaReached',usadas>=500,'pending',c.live<>c.draft);
+  if op='leer' then resultado:=resultado||jsonb_build_object('model',c.draft); end if;
+  return resultado;
+end $$;
+revoke all on function public.rommell_api(text,jsonb) from public,anon,authenticated;
+grant execute on function public.rommell_api(text,jsonb) to service_role;
+notify pgrst, 'reload schema';
+commit;
