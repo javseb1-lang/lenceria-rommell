@@ -49,3 +49,5 @@
 .publication{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#f3e7df;border:1px solid #d4bdaa;padding:14px 20px;border-radius:9px;margin-bottom:18px}.publication p{margin:3px 0;font-size:14px}.publication button:disabled{opacity:.55;cursor:default}#respaldo{max-width:660px;padding:24px;background:white;border-radius:10px}#respaldo fieldset{margin-top:24px}.save-product{position:sticky;bottom:8px;box-shadow:0 3px 12px #32101d30}
 #category-list{padding:0;list-style:none}#category-list li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #ddcfd0}#category-list strong{flex-basis:100%}#category-list select{max-width:100%}#delete-product,#category-list button{color:#802542}
 @media(max-width:760px){#tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#tabs button,#category-list button,#category-list select{min-height:44px}.fields input,.fields select{min-width:0;max-width:100%}}
+
+#cover-preview[src="dist/assets/rommell-cover-photo.webp"] + img { display:none; }

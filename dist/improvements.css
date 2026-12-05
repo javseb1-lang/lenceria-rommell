@@ -171,3 +171,20 @@ footer.signature{background:#28121b;color:#fff3df;border-top:2px solid #b08b61;d
 .season-gallery[data-theme="interior"]{--velvet:#845d4d;--motif:url(assets/tema-interior.svg);background:radial-gradient(ellipse at 50% 16%,#845d4d,#48362f 78%)}
 .season-gallery[data-theme="corseteria"]{--velvet:#812e3c;--motif:url(assets/tema-corseteria.svg);background:radial-gradient(ellipse at 50% 16%,#812e3c,#391920 78%)}
 .season-gallery[data-theme="pijamas"]{--velvet:#53506f;--motif:url(assets/tema-pijamas.svg);background:radial-gradient(ellipse at 50% 16%,#53506f,#25283e 78%)}
+
+/* Campaña carmín de Rommell */
+:root { --paper:#FFF8F2; --ink:#171315; --wine:#4B0B19; --carmin:#B5102D; }
+body, header, #catalogo { background-color:var(--paper); color:var(--ink); }
+.brand, .piece-price { color:var(--ink); }
+.catalog-refine .filters button[aria-pressed=true], .fav[aria-pressed=true] { color:var(--carmin); }
+.fav[aria-pressed=true] svg { fill:var(--carmin); stroke:var(--carmin); }
+.order-primary, [data-single-consult], [data-consulta-favoritos] { background:var(--carmin); color:var(--paper); border-color:var(--carmin); }
+.salon { border-color:var(--wine); }
+#inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) { background:#171315; }
+#inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"])::after,
+#inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) .portada-marca { display:none; }
+#inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-position:50% 12%; }
+@media(max-width:650px) {
+  #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) { min-height:0; height:min(173vw,78svh); }
+  #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-position:center 52%; }
+}
