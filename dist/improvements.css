@@ -185,15 +185,14 @@ body, header, #catalogo { background-color:var(--paper); color:var(--ink); }
 #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) .portada-marca { display:none; }
 #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-position:50% 12%; }
 @media(max-width:650px) {
-  #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) { min-height:0; height:min(173vw,78svh); }
-  #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-fit:contain; object-position:center; }
-}
-
-/* El fondo prolonga el color de la foto cuando el teléfono es más ancho. */
-@media(max-width:650px) {
-  #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) .portada-media {
-    overflow:hidden;
-    background:linear-gradient(110deg,#171315,#4B0B19 58%,#171315);
+  #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) {
+    min-height:0;
+    height:auto;
+    aspect-ratio:420 / 795;
+  }
+  #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] {
+    object-fit:contain;
+    object-position:center;
   }
 }
 @media(min-width:651px) and (max-width:1024px) {
@@ -218,3 +217,23 @@ header .tools button:hover, .brand:hover { color:var(--carmin); }
   .catalog-refine .filters {align-items:center;gap:6px;}
   .catalog-refine .filters button, .catalog-refine .filters button[aria-pressed=true] {padding:7px 12px; min-height:44px;}
 }
+
+/* La campaña continúa desde la selección hasta el catálogo. */
+#seleccion.salon {
+  background:radial-gradient(ellipse at top left,var(--carmin),var(--wine) 50%,var(--ink) 100%);
+}
+#seleccion .salon-play { background:var(--paper); color:var(--wine); border-color:var(--paper); }
+#catalogo { background:var(--paper); }
+#catalogo .catalog-mast {
+  background:var(--carmin); border-bottom:5px solid var(--wine);
+  padding:clamp(16px,2.2vw,32px); border-radius:4px;
+  flex-wrap:wrap; align-items:center;
+}
+#catalogo .catalog-mast h2, #catalogo .catalog-mast h2 em, #catalogo .catalog-count { color:var(--paper); }
+#catalogo .catalog-refine h3, #catalogo .item .meta { color:var(--wine); }
+#catalogo .catalog-refine .filters button[aria-pressed=true] { background:var(--carmin); color:var(--paper); }
+#catalogo .fav[aria-pressed=true] { background:var(--carmin); border-color:var(--carmin); }
+#catalogo .fav[aria-pressed=true] svg { fill:var(--paper); stroke:var(--paper); }
+#contacto.signature { background:linear-gradient(105deg,var(--wine),var(--ink) 76%); border-top:4px solid var(--carmin); }
+#contacto #redes-rommell .social-link { color:var(--paper); border-color:var(--paper); }
+#contacto #redes-rommell a.social-link:hover { background:var(--carmin); }
