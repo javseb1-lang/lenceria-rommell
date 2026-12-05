@@ -198,8 +198,23 @@ function render() {
     const i=record.id;
     return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img loading="lazy" alt="'+esc(record.name)+'" data-colored="'+i+'" src="'+esc(catalogPhoto(i,currentTone(i)))+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
   }).join('') || '<p>Sin modelos disponibles para esta selección.</p>';
-  if(matches.length>visibleLimit){const more=document.createElement('button');more.type='button';more.className='load-more';more.textContent='Ver 10 prendas más';more.addEventListener('click',()=>{visibleLimit+=10;render();});grid.append(more);}
-  $('.catalog-count').textContent=matches.length+(matches.length===1?' modelo':' modelos');
+  const shown = Math.min(visibleLimit, matches.length);
+  const nextCount = Math.min(10, matches.length - shown);
+  if (nextCount > 0) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'load-more';
+    more.textContent = nextCount === 1 ? 'Ver 1 prenda más' : 'Ver '+nextCount+' prendas más';
+    more.addEventListener('click', () => {
+      visibleLimit += nextCount;
+      render();
+      grid.querySelectorAll('.card .item')[shown]?.focus();
+    });
+    grid.append(more);
+  }
+  $('.catalog-count').textContent = shown < matches.length
+    ? shown+' de '+matches.length+' prendas'
+    : shown+(shown === 1 ? ' prenda' : ' prendas');
   $('#count').textContent = saved.length || '';
 }
 function trackActivity(kind,ids){

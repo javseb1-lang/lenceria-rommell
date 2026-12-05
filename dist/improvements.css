@@ -186,5 +186,35 @@ body, header, #catalogo { background-color:var(--paper); color:var(--ink); }
 #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-position:50% 12%; }
 @media(max-width:650px) {
   #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) { min-height:0; height:min(173vw,78svh); }
-  #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-position:center 52%; }
+  #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-fit:contain; object-position:center; }
+}
+
+/* El fondo prolonga el color de la foto cuando el teléfono es más ancho. */
+@media(max-width:650px) {
+  #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) .portada-media {
+    overflow:hidden;
+    background:linear-gradient(110deg,#171315,#4B0B19 58%,#171315);
+  }
+}
+@media(min-width:651px) and (max-width:1024px) {
+  #inicio:has(.portada-foto[src="assets/rommell-cover-photo.webp"]) {
+    min-height:0; height:auto; aspect-ratio:1228/730;
+  }
+  #inicio .portada-foto[src="assets/rommell-cover-photo.webp"] { object-fit:contain; }
+  .catalog-layout { gap:clamp(16px,3vw,32px); }
+}
+#catalogo { background:linear-gradient(155deg,#f8e9e5,transparent 22rem),var(--paper); }
+.catalog-mast { border-color:var(--wine); }
+.catalog-mast h2 em, .catalog-count { color:var(--carmin); }
+.catalog-refine .filters button[aria-pressed=true] {
+  color:var(--paper); background:var(--wine); border-radius:6px; box-shadow:none;
+}
+.catalog .products .load-more { background:var(--carmin); border-color:var(--carmin); color:var(--paper); }
+.catalog .products .load-more:hover { background:var(--wine); }
+footer.signature { background:var(--ink); border-top-color:var(--carmin); }
+footer.signature h3 { color:var(--paper); }
+header .tools button:hover, .brand:hover { color:var(--carmin); }
+@media(max-width:760px) {
+  .catalog-refine .filters {align-items:center;gap:6px;}
+  .catalog-refine .filters button, .catalog-refine .filters button[aria-pressed=true] {padding:7px 12px; min-height:44px;}
 }
