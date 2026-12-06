@@ -246,11 +246,13 @@ header .tools button:hover, .brand:hover { color:var(--carmin); }
   #catalogo .products { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 #catalogo .catalog-mast {
-  background:var(--carmin); border-bottom:5px solid var(--wine);
-  padding:clamp(16px,2.2vw,32px); border-radius:4px;
-  flex-wrap:wrap; align-items:center;
+  align-items:baseline; flex-wrap:wrap; gap:8px 16px;
+  padding:0 0 14px; border:0;
+  background:linear-gradient(90deg,var(--carmin),#d49a89 36%,transparent 88%) left bottom / 100% 1px no-repeat;
 }
-#catalogo .catalog-mast h2, #catalogo .catalog-mast h2 em, #catalogo .catalog-count { color:var(--paper); }
+#catalogo .catalog-mast h2 { color:var(--wine); }
+#catalogo .catalog-mast h2 em { color:var(--carmin); }
+#catalogo .catalog-count { color:var(--wine); }
 #catalogo .catalog-refine h3, #catalogo .item .meta { color:var(--wine); }
 #catalogo .catalog-refine .filters button[aria-pressed=true] { background:var(--carmin); color:var(--paper); }
 #catalogo .fav[aria-pressed=true] { background:var(--carmin); border-color:var(--carmin); }
@@ -258,3 +260,36 @@ header .tools button:hover, .brand:hover { color:var(--carmin); }
 #contacto.signature { background:linear-gradient(105deg,var(--wine),var(--ink) 76%); border-top:4px solid var(--carmin); }
 #contacto #redes-rommell .social-link { color:var(--paper); border-color:var(--paper); }
 #contacto #redes-rommell a.social-link:hover { background:var(--carmin); }
+
+/* Ondas asimétricas que enlazan la selección, el catálogo y la temporada. */
+#catalogo, #temporada {
+  --onda:clamp(18px,2.8vw,44px);
+  border-radius:0;
+  margin-top:calc(1px - var(--onda));
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath fill='black' d='M0 66C160 100 280 4 480 18S785 112 1000 32V100H0Z'/%3E%3C/svg%3E"),linear-gradient(black,black);
+  mask-position:top,bottom;
+  mask-size:100% var(--onda),100% calc(100% - var(--onda) + 1px);
+  mask-repeat:no-repeat;
+}
+#catalogo {
+  background:radial-gradient(ellipse at 0 0,#e6b2b8,transparent 42rem),
+             radial-gradient(ellipse at 100% 95%,#ead1bf,transparent 38rem),
+             linear-gradient(110deg,#f4dce0,var(--paper) 51%,#f6e1dc);
+}
+#catalogo .catalog-refine .filters button { border-radius:999px; padding-inline:12px; }
+#catalogo .catalog-refine .filters button[aria-pressed=true] {
+  background:linear-gradient(110deg,var(--wine),var(--carmin)); border-color:transparent;
+}
+#catalogo .catalog-refine { scrollbar-color:#c98891 transparent; }
+#temporada[data-christmas=true] {
+  background:radial-gradient(ellipse at 86% 4%,#74415499,transparent 48%),
+    radial-gradient(ellipse at 12% 65%,#384d43,transparent 53%),
+    linear-gradient(145deg,#153b30,#23272c 58%,#531528);
+}
+#temporada[data-christmas=true] .season-heading h2 { color:#fff1df; font-style:italic; }
+#temporada[data-christmas=true] .season-photo {
+  background:linear-gradient(145deg,#692c40,#361523 52%,#4e2433);
+  border-color:#d8b88a; box-shadow:0 12px 28px #10090d52,inset 0 0 0 1px #e1c09c55;
+}
+#temporada[data-christmas=true] .season-photo span { color:#fff0df; }
+#temporada[data-christmas=true] .season-controls button { color:#fff1de; border-color:#cba987; background:#481e2e; }
