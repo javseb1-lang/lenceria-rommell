@@ -19,3 +19,11 @@ main h2,main h3,dialog h2,dialog h3,#catalogo .item strong,.orbit-card span,.sea
 #catalogo .card:nth-child(even){margin-top:0}
 #temporada[data-christmas=true] .season-image-window{width:fit-content;max-width:100%;margin-inline:auto;aspect-ratio:auto;border-radius:24px 24px 5px 5px}
 #temporada[data-christmas=true] .season-image-window img{display:block;width:auto;height:auto;max-width:100%;max-height:clamp(275px,30vw,435px);aspect-ratio:auto;object-fit:contain;transform:none}
+#catalogo .item strong,dialog .piece-copy h2,#temporada h2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600}
+dialog .piece-copy :is(label,legend),#catalogo .catalog-refine h3{font:600 1.17rem/1.2 "Cormorant Garamond",Georgia,serif}
+.precios-prenda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:1.2rem 0;padding:1rem .25rem;border-block:1px solid #bb956e;background:linear-gradient(110deg,#fff6ed,#f8e9ea);color:#52182b}
+.precios-prenda div{min-width:0;padding-inline:.4rem}
+.precios-prenda dt{font:600 italic 1.1rem/1.15 "Cormorant Garamond",Georgia,serif}
+.precios-prenda dd{margin:.45rem 0 0;font:600 1rem/1.4 var(--ui);font-variant-numeric:tabular-nums}
+@media(max-width:410px){.precios-prenda{grid-template-columns:1fr}.precios-prenda div{display:flex;justify-content:space-between;align-items:baseline}.precios-prenda dd{margin:0}}
+.photo-actions[hidden]{display:none}

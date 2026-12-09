@@ -28,7 +28,7 @@ portada.alt = 'Portada de Lencería Rommell';
 const redes = document.querySelector('#redes-rommell');
 const whatsappNumber=String(tienda.telefono||'').replace(/\D/g,'');
 const socialItems=[
-  ['WhatsApp',tienda.whatsappLink || (whatsappNumber.length>=7?'https://wa.me/'+whatsappNumber:''),'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.7 9.7 0 0 0-8.3 14.7L2.4 22l5.3-1.3A9.8 9.8 0 1 0 12 2.2Zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3.1.8.8-3-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-1.9-1.2 7.2 7.2 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.5l.4-.4.2-.4v-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2 1 2.4c.1.2 1.6 2.5 3.9 3.4.5.2.9.3 1.2.4.5.2 1 .1 1.4.1.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z"/></svg>'],
+  ['WhatsApp','https://wa.me/'+whatsappNumber,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.7 9.7 0 0 0-8.3 14.7L2.4 22l5.3-1.3A9.8 9.8 0 1 0 12 2.2Zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3.1.8.8-3-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-1.9-1.2 7.2 7.2 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.5l.4-.4.2-.4v-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2 1 2.4c.1.2 1.6 2.5 3.9 3.4.5.2.9.3 1.2.4.5.2 1 .1 1.4.1.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z"/></svg>'],
   ['TikTok',tienda.tiktok,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 7.2a6.9 6.9 0 0 1-4.2-1.4v8.4a6.1 6.1 0 1 1-5.3-6v3.2a2.9 2.9 0 1 0 2.1 2.8V2.5h3.2c.2 2 1.7 3.7 4.2 4.1v.6Z"/></svg>'],
   ['Facebook',tienda.facebook,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1V10H7.6v3h2.7v8h3.1Z"/></svg>'],
   ['Instagram',tienda.instagram,'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.7" r="1.2"/></svg>']
@@ -86,12 +86,12 @@ function currentTone(id) {
 const seasonalCategory = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function applySeasonalCollection() {
   const name=temporadaActiva(tienda);
-  const mamanuela=esMamanuela(name);
+  const mamanuela=esNavidad(name);
   const items=activeRecords.filter(p=>mamanuela ? esMamanuela(p.category) : seasonalCategory(p.category)===seasonalCategory(name));
   const gallery=$('.season-gallery'), card=$('.season-photo'), controls=$('.season-controls');
   $('#seasonal-title').textContent=mamanuela?'Colección navideña':name;
-  gallery.dataset.christmas=String(temaColeccion(name,tienda)==='navidad');
-  gallery.dataset.theme=temaColeccion(name,tienda);
+  gallery.dataset.christmas=String(mamanuela || temaColeccion(name,tienda)==='navidad');
+  gallery.dataset.theme=mamanuela?'navidad':temaColeccion(name,tienda);
   if(!items.length){
     $('.season-stage').textContent='Próximamente habrá prendas en esta colección.';
     controls.hidden=true;
@@ -208,7 +208,7 @@ function render() {
   const grid=$('.products');
   grid.innerHTML=matches.slice(0,visibleLimit).map(record=>{
     const i=record.id;
-    return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img loading="lazy" alt="'+esc(record.name)+'" data-colored="'+i+'" src="'+esc(catalogPhoto(i,currentTone(i)))+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong><small class="ficha-datos">Estándar · '+esc(priceText(record) || 'Consultar precio')+'</small></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
+    return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img loading="lazy" alt="'+esc(record.name)+'" data-colored="'+i+'" src="'+esc(catalogPhoto(i,currentTone(i)))+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
   }).join('') || '<p>Sin modelos disponibles para esta selección.</p>';
   const shown = Math.min(visibleLimit, matches.length);
   const nextCount = Math.min(10, matches.length - shown);
@@ -235,7 +235,7 @@ function trackActivity(kind,ids){
     body:JSON.stringify({kind,ids:[...new Set(ids)]}),keepalive:true}).catch(()=>{});
 }
 function whatsapp(message) {
-  return 'https://wa.me/'+tienda.telefono+'?text='+encodeURIComponent(message);
+  return 'https://wa.me/'+whatsappNumber+'?text='+encodeURIComponent(message);
 }
 const sizeOptions = ['', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'Surtidas', 'Estándar'];
 const selectionKey = 'rommell-consulta-v1';
@@ -427,9 +427,12 @@ function showItem(i) {
       <div class="piece-copy">
         <span class="meta">${esc(cat)} / ${esc(productCodes[i])}</span>
         <h2>${esc(name)}</h2><p class="piece-description">${esc(description)}</p>
-        <p class="piece-price">${esc(priceText(records[i]) || "Precio mayorista a consultar")}</p>
+        <dl class="precios-prenda">${[
+          ['Unidad',tarifas(records[i]).unidad],['Cuarta · 3 prendas',Number.isFinite(tarifas(records[i]).unidad)?3*tarifas(records[i]).unidad:null],
+          ['Docena · 12 prendas',tarifas(records[i]).docena]
+        ].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+(Number.isFinite(value)?'Bs '+value.toLocaleString('es-BO'):'A consultar')+'</dd></div>').join('')}</dl>
         <form class="selection-form" data-add="${i}">
-          <fieldset><legend>Consulta al por mayor</legend>${toneSelector(i)}
+          <fieldset><legend>Pedido mayorista · mínimo 3 prendas</legend>${toneSelector(i)}
             <div class="order-fields">
               <label>Talla<input name="size" readonly value="Estándar"></label>
               <label>Unidades<input type="number" name="qty" min="1" step="1" value="1" required></label>
@@ -448,6 +451,8 @@ function updateOrderMinimum() {
   const remaining = 3n - totalUnits();
   const send = inside.querySelector('[data-send-order]');
   if (!send) return;
+  const photos=inside.querySelector('.photo-actions');
+  if(photos)photos.hidden=remaining>0n;
   const note = inside.querySelector('[data-minimum]');
   note.textContent = remaining > 0n ? 'Faltan '+remaining+' '+(remaining===1n?'unidad':'unidades')+' para el mínimo de 3.' : 'Pedido mínimo de 3 unidades alcanzado.';
   if (remaining > 0n) send.removeAttribute('href');
@@ -477,7 +482,7 @@ function showOrder() {
     <button class="order-back" data-action="continue">Seguir explorando</button></div>`, 'order');
   updateOrderMinimum();
   if(selection.length===1){
-    const actions=document.createElement('div');actions.className='photo-actions';
+    const actions=document.createElement('div');actions.className='photo-actions';actions.hidden=totalUnits()<3n;
     inside.querySelector('.order-sheet').append(actions);
     offerPhoto(actions,selection[0],()=>consultationText(selection));
   }
@@ -539,6 +544,10 @@ document.addEventListener('click', event => {
     const item=Number(form.dataset.add);
     const row={item,color:currentTone(item),size:form.elements.size.value,qty:form.elements.qty.valueAsNumber};
     if(!saleable(item,row.color,row.size))return;
+    if(row.qty<3){
+      inside.querySelector('.variant-status').textContent='Para pedir solo este modelo, elige al menos 3 unidades. También puedes añadir una al carrito y combinarla con otras prendas.';
+      form.elements.qty.focus();return;
+    }
     const message=consultationText([row]);
     openPanel('<h2>'+esc(products[item][0])+'</h2><p style="white-space:pre-line">'+esc(message)+'</p><a class="order-primary" data-consulta-id="'+item+'" target="_blank" rel="noopener" href="'+esc(whatsapp(message))+'">Abrir WhatsApp de Rommell</a><div class="photo-actions"></div>');
     offerPhoto(inside.querySelector('.photo-actions'),row,()=>message);

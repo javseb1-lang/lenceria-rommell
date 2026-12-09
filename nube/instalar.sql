@@ -29,10 +29,18 @@ begin
     on conflict(dia,producto,tipo) do update set cantidad=actividad.cantidad+1;
     return 'true';
   end if;
-  if op in ('guardar','confirmar','restaurar','categorias') then
+  if op in ('guardar','confirmar','restaurar','categorias','ajustes') then
     select * into c from catalogo where id for update;
     if (p->>'revision') is distinct from c.revision::text then raise sqlstate 'PT409' using message='Otra ventana guardó cambios. Recarga el panel.'; end if;
-    if op='categorias' then
+    if op='ajustes' then
+      if jsonb_typeof(p->'ajustes') is distinct from 'object' then raise exception 'Ajustes inválidos'; end if;
+      if coalesce(p->'ajustes'->>'telefono','') !~ '^[1-9][0-9]{6,14}$' or exists(
+        select 1 from jsonb_object_keys(p->'ajustes') k where k not in
+        ('telefono','whatsappLink','contactoUnificado','temporadaElegidaV3','coleccionTemporada','instagram','facebook','tiktok','portada')
+      ) then raise exception 'Ajustes inválidos'; end if;
+      update catalogo set draft=jsonb_set(draft,'{tienda}',coalesce(nullif(draft->'tienda','null'::jsonb),'{}'::jsonb) || (p->'ajustes')),
+        revision=gen_random_uuid() where id;
+    elsif op='categorias' then
       if jsonb_typeof(p->'categorias') is distinct from 'array' then raise exception 'Se requiere una lista de categorías'; end if;
       if jsonb_array_length(p->'categorias')=0 or exists (
         select 1 from jsonb_array_elements(p->'categorias') e(value)

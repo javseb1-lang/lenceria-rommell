@@ -3,13 +3,15 @@ function opcionesTienda(model) {
   return {
     telefono: '59169934240', portada: 'assets/rommell-cover-photo.webp', facebook: '', instagram: '', tiktok: '',
     ...model.tienda,
+    telefono:model.tienda?.contactoUnificado && /^[1-9]\d{6,14}$/.test(model.tienda.telefono) ? model.tienda.telefono : '59169934240',
+    coleccionTemporada:model.tienda?.temporadaElegidaV3 ? model.tienda.coleccionTemporada : 'Colección navideña',
     categoriasTemporadaV2: true,
     categorias: [...new Set([...(model.tienda?.categorias ?? categoriasIniciales), ...(model.tienda?.categoriasTemporadaV2 ? [] : ["Bata","Hallowen"].filter(c=>!(model.tienda?.categorias || []).some(v=>v.localeCompare(c,"es",{sensitivity:"base"})===0))), ...model.products.filter(p=>!p.deleted).map(p => p.category)])]
   };
 }
 
 function esMamanuela(nombre) {
-  return /^mama\s*nuelas?$/i.test(String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
+  return /\bmama[\s-]*nuelas?\b/i.test(String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
 }
 function esNavidad(nombre) {
   return esMamanuela(nombre) || /navid/i.test(nombre || '');

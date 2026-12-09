@@ -1,7 +1,7 @@
 const project = 'https://vofdddiwdswmliurzhtq.supabase.co';
 const api = {
   'GET /api/catalogo':'leer', 'GET /api/respaldo':'respaldo', 'GET /api/reportes':'reportes',
-  'POST /api/categorias':'categorias', 'POST /api/catalogo':'guardar', 'POST /api/confirmar':'confirmar',
+  'POST /api/ajustes':'ajustes', 'POST /api/categorias':'categorias', 'POST /api/catalogo':'guardar', 'POST /api/confirmar':'confirmar',
   'POST /api/restaurar':'restaurar', 'POST /api/actividad':'actividad'
 };
 const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -40,7 +40,10 @@ export default {
       });
       if (!response.ok) {
         if (response.status===409) throw json({error:(await response.json()).message},409);
-        throw json({error:'Supabase rechazó la operación. Revisa la configuración y los datos.'},response.status>=500?503:400);
+        const problem=await response.json().catch(()=>({}));
+        const code=String(problem.code || response.status).replace(/[^A-Za-z0-9_-]/g,'').slice(0,24);
+        const known={PGRST202:'Instala la función actualizada de Rommell en el SQL Editor.', '57014':'Se agotó el tiempo de guardado.', '42501':'Revisa los permisos de la función de Rommell.', '413':'La solicitud supera el tamaño admitido.'};
+        throw json({error:(known[code] || 'No se pudo completar la operación '+operation+'.')+' Código: '+code},response.status>=500?503:400);
       }
       const text=await response.text();
       return text?JSON.parse(text):null;

@@ -272,7 +272,7 @@ function ajustesUI() {
   nuevaPortada=undefined;
   byId('coleccion-temporada').value=temporadaActiva(settings);
   for (const key of ['telefono','instagram','facebook','tiktok']) byId(key).value=settings[key] || '';
-  byId('whatsapp-url').value=settings.whatsappLink || '';
+  byId('whatsapp-url').value='https://wa.me/'+settings.telefono;
   if(['assets/rommell-cover.webp','assets/portada-rommell.webp','assets/rommell-cover-brand.webp'].includes(settings.portada))settings.portada='assets/rommell-cover-photo.webp';
   byId('cover-preview').src=pathFor(settings.portada);
   byId('cover-file').value='';
@@ -320,8 +320,11 @@ byId('tabs').onclick=e=>{
 byId('category-form').onsubmit=async e=>{
   e.preventDefault();
   const name=byId('new-category').value.trim();
-  if(!name || ['Todos',...catalogCategories].some(c=>c.localeCompare(name,'es',{sensitivity:'base'})===0))return status('Escribe un nombre de categoría distinto.');
-  const tienda={...settings,categorias:[...catalogCategories,name]};
+  const coincide=c=>c.localeCompare(name,'es',{sensitivity:'base'})===0;
+  if(!name || coincide('Todos'))return status('Escribe un nombre de categoría distinto.');
+  if(data.tienda?.categorias?.some(coincide))return status('Esta categoría ya está guardada. Puedes elegirla en la ficha de la prenda.');
+  const categorias=catalogCategories.some(coincide)?catalogCategories:[...catalogCategories,name];
+  const tienda={...settings,categorias};
   if(busy)return;
   if(productionMode){
     busy=true;
@@ -334,7 +337,7 @@ byId('category-form').onsubmit=async e=>{
   settings=tienda;categoriasUI();e.target.reset();status('Categoría agregada al borrador.');
 };
 let nuevaPortada;
-byId('settings-form').oninput=()=>{settingsDirty=true;};
+byId('settings-form').oninput=()=>{settingsDirty=true;byId('whatsapp-url').value='https://wa.me/'+byId('telefono').value.replace(/\D/g,'');};
 byId('settings-form').onchange=()=>{settingsDirty=true;};
 byId('restore-cover').onclick=()=>{
   nuevaPortada='assets/rommell-cover-photo.webp';
@@ -354,13 +357,23 @@ byId('cover-file').onchange=async e=>{
 byId('settings-form').onsubmit=async e=>{
   e.preventDefault();
   if(busy)return status('Espera a que termine la carga de la foto.');
-  const tienda={...settings,telefono:byId('telefono').value.replace(/[\s()+-]/g,''),whatsappLink:byId('whatsapp-url').value.trim(),coleccionTemporada:byId('coleccion-temporada').value,portada:nuevaPortada || settings.portada};
+  const tienda={...settings,telefono:byId('telefono').value.replace(/[\s()+-]/g,''),contactoUnificado:true,temporadaElegidaV3:true,coleccionTemporada:byId('coleccion-temporada').value,portada:nuevaPortada || settings.portada};
   if(!/^[1-9]\d{6,14}$/.test(tienda.telefono))return status('Revisa el WhatsApp con código de país, por ejemplo +591 70000000.');
-  for(const key of ['whatsappLink','instagram','facebook','tiktok']) {
-    tienda[key]=byId(key==='whatsappLink'?'whatsapp-url':key).value.trim();
+  tienda.whatsappLink='https://wa.me/'+tienda.telefono;
+  for(const key of ['instagram','facebook','tiktok']) {
+    tienda[key]=byId(key).value.trim();
     if(tienda[key] && !tienda[key].startsWith('https://'))return status('Usa un enlace que empiece con https:// para '+key+'.');
   }
-  if(await publicar({...data,tienda})) {settings=tienda;ajustesUI();status('Portada, redes y colección de temporada guardadas.');}
+  if(productionMode){
+    const ajustes={};
+    for(const key of ['telefono','whatsappLink','contactoUnificado','temporadaElegidaV3','coleccionTemporada','instagram','facebook','tiktok'])ajustes[key]=tienda[key];
+    if(nuevaPortada)ajustes.portada=nuevaPortada;
+    busy=true;
+    try{await adminRequest('/api/ajustes',{ajustes});data={...data,tienda};}
+    catch(error){status(error.message);return;}
+    finally{busy=false;}
+  }else if(!await publicar({...data,tienda}))return;
+  settings=tienda;ajustesUI();status('Ajustes guardados en el borrador. Pulsa Actualizar catálogo para publicarlos.');
 };
 window.addEventListener('beforeunload',e=>{if(dirty || settingsDirty || busy){e.preventDefault();e.returnValue='';}});
 async function iniciar() {
@@ -392,7 +405,7 @@ async function adminRequest(path,payload){
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,revision})});
   const info=await response.json();
   if(!response.ok)throw Error(info.error || 'La operación falló.');
-  if(path==='/api/categorias' && (!info?.revision || info.revision===revision))throw Error('La categoría no se guardó. Revisa que la actualización SQL esté instalada.');
+  if(['/api/categorias','/api/ajustes'].includes(path) && (!info?.revision || info.revision===revision))throw Error('El cambio no se guardó. Revisa que la actualización SQL esté instalada.');
   publicationState(info);revision=info.revision;
 }
 byId('publish-now').onclick=async()=>{
