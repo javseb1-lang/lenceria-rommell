@@ -376,17 +376,31 @@ function offerPhoto(container,row,getMessage){
   link.download=productCodes[row.item]+'.'+extension;
   link.className='order-back';link.textContent='Descargar foto para WhatsApp';
   container.append(link);
+  const hint=document.createElement('small');
+  hint.setAttribute('role','status');
+  hint.textContent='Puedes adjuntar esta foto en el chat de Rommell.';
+  container.append(hint);
+  if(navigator.clipboard?.writeText){
+    const copy=document.createElement('button');
+    copy.type='button';copy.className='order-back';copy.textContent='Copiar detalle';
+    copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(getMessage());hint.textContent='Detalle copiado para pegarlo en WhatsApp.';}
+      catch{hint.textContent=getMessage();}
+    };
+    container.insertBefore(copy,hint);
+  }
   if(!navigator.canShare || !navigator.share)return;
   fetch(src).then(response=>response.blob()).then(blob=>{
     const file=new File([blob],link.download,{type:blob.type});
     if(!container.isConnected || !navigator.canShare({files:[file]}))return;
     const share=document.createElement('button');
-    share.type='button';share.className='order-back';share.textContent='Compartir foto y detalle';
+    share.type='button';share.className='order-primary';share.textContent='Compartir foto y detalle';
     share.onclick=async()=>{
       try{await navigator.share({files:[file],text:getMessage()});}
-      catch(error){if(error.name!=='AbortError')share.textContent='Usa Descargar foto y adjúntala en WhatsApp';}
+      catch(error){if(error.name!=='AbortError')hint.textContent='Descarga la foto y adjúntala en el chat de Rommell.';}
     };
-    container.append(share);
+    container.prepend(share);
+    hint.textContent='Al compartir, elige WhatsApp y el chat de Rommell (+'+whatsappNumber+').';
   }).catch(()=>{});
 }
 
@@ -406,6 +420,25 @@ function openPanel(content, kind = 'saved') {
   }
 }
 
+function abrirFotoCompleta(boton) {
+  const original=boton.querySelector('img');
+  const visor=document.createElement('dialog');
+  visor.className='visor-prenda';
+  visor.setAttribute('aria-label','Foto completa de '+original.alt);
+  const foto=new Image();
+  foto.alt=original.alt;foto.src=original.currentSrc || original.src;
+  const cerrar=document.createElement('button');
+  cerrar.type='button';cerrar.textContent='Volver a la prenda';
+  cerrar.onclick=()=>visor.close();
+  visor.addEventListener('close',()=>{
+    visor.remove();
+    if(boton.isConnected)boton.focus({preventScroll:true});
+  },{once:true});
+  visor.append(foto,cerrar);
+  document.body.append(visor);
+  visor.showModal();
+}
+
 function relatedItems(item) {
   const options = activeRecords.map(p=>p.id).filter(index=>index!==item);
   const category = products[item][1];
@@ -421,7 +454,7 @@ function showItem(i) {
   const [name,cat,description] = products[i];
   openPanel(`
     <div class="piece-layout">
-      <button class="zoom piece-image" aria-pressed="false" aria-label="Ampliar detalle de ${esc(name)}">
+      <button class="zoom piece-image" aria-haspopup="dialog" aria-label="Ampliar detalle de ${esc(name)}">
         <img alt="${esc(name)}" data-colored="${i}" src="${esc(catalogPhoto(i,currentTone(i)))}">
         <span class="zoom-label">Ampliar detalle</span>
       </button>
@@ -578,13 +611,7 @@ document.addEventListener('click', event => {
     writeSelection();
     showOrder();
   } else if (el.dataset.action==='saved') showSaved();
-  else if (el.classList.contains('zoom')) {
-    const zoomed = el.getAttribute('aria-pressed') !== 'true';
-    const label = zoomed ? 'Ver prenda completa' : 'Ampliar detalle';
-    el.setAttribute('aria-pressed',String(zoomed));
-    el.setAttribute('aria-label',label);
-    el.querySelector('.zoom-label').textContent=label;
-  }
+  else if (el.classList.contains('zoom')) abrirFotoCompleta(el);
   else if (el.classList.contains('close')) dialog.close();
 });
 dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});

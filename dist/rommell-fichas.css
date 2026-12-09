@@ -43,3 +43,8 @@ dialog .piece-copy :is(label,legend),#catalogo .catalog-refine h3{font:600 1.17r
 #seleccion .orbit-card:after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;background:linear-gradient(112deg,transparent 43%,#fff6cb40 49%,transparent 55%) -130% 0/240% 100% no-repeat;opacity:0}
 @media(prefers-reduced-motion:no-preference){#seleccion .orbit-card:is(:hover,:focus-visible):after{animation:rommell-luz 1.4s ease-out}#seleccion .orbit-card:first-child:after{animation:rommell-luz 9s ease-out infinite}}
 @keyframes rommell-luz{0%{opacity:0;background-position:120% 0}5%{opacity:.85}22%,100%{opacity:0;background-position:-100% 0}}
+dialog.visor-prenda[open]{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;gap:8px;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:max(8px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom));border:0;border-radius:0;background:#160d11;overflow:hidden}
+dialog.visor-prenda img{width:100%;height:100%;min-height:0;object-fit:contain}
+dialog.visor-prenda button{min-height:44px;border:1px solid #cba27b;border-radius:24px;padding:8px 22px;background:#38252d;color:#fff5e5}
+.visor-prenda::backdrop{background:#160d11}
+.photo-actions small{flex-basis:100%;line-height:1.45}
