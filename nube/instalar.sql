@@ -86,6 +86,15 @@ begin
     insert into catalogo(id,draft,live) select true,m,m from (select rommell.empaquetar(p) m) inicial where not exists(select 1 from catalogo) on conflict do nothing;
     return 'true';
   end if;
+  if op='foto_publica' then
+    select v.valor into nueva_ficha from catalogo c1 join contenido v
+      on v.clave=c1.live->'products'->>(p->>'id')::int where c1.id;
+    if nueva_ficha is null or nueva_ficha->>'deleted'='true' then return null; end if;
+    return jsonb_build_object('name',nueva_ficha->>'name','image',coalesce((
+      select variant->>'image' from jsonb_array_elements(nueva_ficha->'variants') variant
+      where variant->>'color'=p->>'color' and coalesce(variant->>'image','')<>'' limit 1
+    ),nueva_ficha->>'image'));
+  end if;
   if op='publico' then return (select rommell.expandir(live) from catalogo where id); end if;
   if op='actividad' then
     if p->>'kind' not in ('favorito','consulta') or jsonb_array_length(p->'ids') not between 1 and 2000 then raise exception 'Actividad inválida'; end if;

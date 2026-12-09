@@ -193,8 +193,9 @@ const materialSelect = $('#material');
 for (const material of [...new Set(activeRecords.map(materialOf).filter(Boolean))].sort()) {
   materialSelect.add(new Option(material, material));
 }
-materialSelect.addEventListener('change', () => {visibleLimit=10;render();});
-let visibleLimit=10;
+materialSelect.addEventListener('change', () => {pageIndex=0;render();});
+let pageIndex=0;
+const pageSize=10;
 function render() {
   $('.filters').innerHTML = categories.map(c => '<button data-cat="'+esc(c)+'" aria-pressed="'+(c===category)+'">'+esc(c)+'</button>').join('');
   const available = [...new Set(activeRecords.filter(p=>category==='Todos' || p.category===category).map(p=>p.type))];
@@ -207,27 +208,33 @@ function render() {
     return !(materialSelect.value && materialOf(record)!==materialSelect.value) && !(category!=='Todos' && record.category!==category) && !(garment && types[i]!==garment) && normalize([record.name,record.category,record.description,materialOf(record),types[i],productCodes[i]].join(' ')).includes(query);
   });
   const grid=$('.products');
-  grid.innerHTML=matches.slice(0,visibleLimit).map(record=>{
+  const pages=Math.max(1,Math.ceil(matches.length/pageSize));
+  pageIndex=Math.min(pageIndex,pages-1);
+  const first=pageIndex*pageSize;
+  grid.innerHTML=matches.slice(first,first+pageSize).map(record=>{
     const i=record.id;
     return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img loading="lazy" alt="'+esc(record.name)+'" data-colored="'+i+'" src="'+esc(catalogPhoto(i,currentTone(i)))+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
   }).join('') || '<p>Sin modelos disponibles para esta selección.</p>';
-  const shown = Math.min(visibleLimit, matches.length);
-  const nextCount = Math.min(10, matches.length - shown);
-  if (nextCount > 0) {
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'load-more';
-    more.textContent = nextCount === 1 ? 'Ver 1 prenda más' : 'Ver '+nextCount+' prendas más';
-    more.addEventListener('click', () => {
-      visibleLimit += nextCount;
-      render();
-      grid.querySelectorAll('.card .item')[shown]?.focus();
-    });
-    grid.append(more);
+  if(pages>1){
+    const pager=document.createElement('div');
+    pager.className='catalog-pages';
+    pager.innerHTML='<button type="button" data-step="-1">Anterior</button><span aria-live="polite">Página '+(pageIndex+1)+' de '+pages+'</span><button type="button" data-step="1">Siguiente</button>';
+    for(const button of pager.querySelectorAll('button')){
+      const step=Number(button.dataset.step);
+      button.disabled=pageIndex+step<0 || pageIndex+step>=pages;
+      button.onclick=()=>{
+        const top=pager.getBoundingClientRect().top;
+        pageIndex+=step;
+        render();
+        const controls=grid.querySelector('.catalog-pages');
+        window.scrollBy({top:controls.getBoundingClientRect().top-top,behavior:'instant'});
+        const active=controls.querySelector('[data-step="'+step+'"]:enabled') || controls.querySelector('button:enabled');
+        active?.focus({preventScroll:true});
+      };
+    }
+    grid.append(pager);
   }
-  $('.catalog-count').textContent = shown < matches.length
-    ? shown+' de '+matches.length+' prendas'
-    : shown+(shown === 1 ? ' prenda' : ' prendas');
+  $('.catalog-count').textContent=matches.length ? (first+1)+'–'+Math.min(first+pageSize,matches.length)+' de '+matches.length+' prendas' : '0 prendas';
   $('#count').textContent = saved.length || '';
 }
 function trackActivity(kind,ids){
@@ -337,6 +344,11 @@ function componentText(part) {
   return piece.name+' · '+formatVariant(part.color,part.size);
 }
 
+function enlaceFoto(id,color='') {
+  const url=new URL('/p/'+id,location.origin);
+  if(color)url.searchParams.set('color',color);
+  return url.href;
+}
 function consultationText(rows) {
   const money=value=>'Bs '+value.toLocaleString('es-BO',{maximumFractionDigits:2});
   let total=0, complete=true;
@@ -348,7 +360,7 @@ function consultationText(rows) {
     const p=records[row.item];
     const {unidad:price,docena}=tarifas(p);
     const details=[row.qty+' × '+p.name,
-      formatVariant(row.color,row.size), p.material && 'Material: '+p.material];
+      formatVariant(row.color,row.size), p.material && 'Material: '+p.material, 'Foto: '+enlaceFoto(row.item,row.color)];
     if(Number.isFinite(price)){
       const packs=Math.floor(row.qty/12);
       if(packs && !Number.isFinite(docena)){
@@ -367,7 +379,7 @@ function consultationText(rows) {
 }
 function consultationLink(){return whatsapp(consultationText(selection));}
 
-function offerPhoto(container,row,getMessage){
+function offerPhoto(container,row,getMessage,permitir=()=>true){
   if(!row || row.kind==='set')return;
   const src=catalogPhoto(row.item,row.color,row.size);
   const link=document.createElement('a');
@@ -396,6 +408,7 @@ function offerPhoto(container,row,getMessage){
     const share=document.createElement('button');
     share.type='button';share.className='order-primary';share.textContent='Compartir foto y detalle';
     share.onclick=async()=>{
+      if(!permitir())return;
       try{await navigator.share({files:[file],text:getMessage()});}
       catch(error){if(error.name!=='AbortError')hint.textContent='Descarga la foto y adjúntala en el chat de Rommell.';}
     };
@@ -479,6 +492,22 @@ function showItem(i) {
     </div>
     <section class="related-pieces"><h3>Otras prendas</h3><div>${relatedItems(i)}</div></section>`, 'piece');
   updateAvailability(i);
+  const form=inside.querySelector('[data-add]');
+  const actions=document.createElement('div');
+  actions.className='photo-actions';form.after(actions);
+  function actualizarFoto(){
+    // La preparación anterior puede seguir descargando una foto de otro tono.
+    const grupo=document.createElement('div');grupo.className='photo-actions';
+    actions.replaceChildren(grupo);
+    const row=()=>({item:i,color:currentTone(i),size:form.elements.size.value,qty:form.elements.qty.valueAsNumber});
+    offerPhoto(grupo,row(),()=>consultationText([row()]),()=>{
+      if(!form.reportValidity() || !saleable(i,currentTone(i),form.elements.size.value))return false;
+      if(row().qty>=3)return true;
+      inside.querySelector('.variant-status').textContent='El pedido mínimo es de 3 prendas.';form.elements.qty.focus();return false;
+    });
+  }
+  form.addEventListener('change',e=>{if(e.target.matches('[data-tone]'))queueMicrotask(actualizarFoto);});
+  actualizarFoto();
 }
 
 function updateOrderMinimum() {
@@ -520,6 +549,7 @@ function showOrder() {
     inside.querySelector('.order-sheet').append(actions);
     offerPhoto(actions,selection[0],()=>consultationText(selection));
   }
+
 }
 
 inside.addEventListener('submit', event => {
@@ -563,7 +593,7 @@ inside.addEventListener('focusout', event => {
 updateSelectionCount();
 function showSaved() {
   let list = saved.map(i=>'<div class="savedrow"><button data-item="'+i+'">'+esc(products[i][0])+'</button><button data-fav="'+i+'" aria-label="Quitar '+esc(products[i][0])+' de favoritos">Quitar</button></div>').join('');
-  const names=saved.map(i=>'• '+products[i][0]).join('\n');
+  const names=saved.map(i=>'• '+products[i][0]+'\n'+enlaceFoto(i,currentTone(i))).join('\n');
   openPanel('<h2>Mis favoritos</h2>'+(list || '<p>Guarda los modelos que te gustan tocando el corazón en el catálogo.</p>')+(list?'<a class="cta" data-consulta-favoritos target="_blank" rel="noopener" href="'+whatsapp('¡Hola, Rommell! Me gustaron estos modelos:\n'+names+'\n¿Los tienen disponibles? ¡Gracias!')+'">Consultar mi selección</a>':''));
 }
 document.addEventListener('click', event => {
@@ -583,12 +613,12 @@ document.addEventListener('click', event => {
       form.elements.qty.focus();return;
     }
     const message=consultationText([row]);
-    openPanel('<h2>'+esc(products[item][0])+'</h2><p style="white-space:pre-line">'+esc(message)+'</p><a class="order-primary" data-consulta-id="'+item+'" target="_blank" rel="noopener" href="'+esc(whatsapp(message))+'">Abrir WhatsApp de Rommell</a><div class="photo-actions"></div>');
-    offerPhoto(inside.querySelector('.photo-actions'),row,()=>message);
+    trackActivity('consulta',[item]);
+    window.open(whatsapp(message),'_blank','noopener');
     return;
   }
   if (el.dataset.cat) {
-    materialSelect.value=''; garment=''; category = el.dataset.cat; visibleLimit=10; $('#q').value=''; render();
+    materialSelect.value=''; garment=''; category = el.dataset.cat; pageIndex=0; $('#q').value=''; render();
   } else if (el.dataset.item!==undefined) {
     showItem(Number(el.dataset.item));
   } else if (el.dataset.fav!==undefined) {
@@ -600,7 +630,7 @@ document.addEventListener('click', event => {
     if(dialog.open) showSaved();
     else document.querySelector('[data-fav="'+i+'"]')?.focus({preventScroll:true});
   } else if (el.dataset.action==='search') {
-    materialSelect.value='';garment='';category='Todos';visibleLimit=10;render();$('#searchbox').hidden=false;$('#catalogo').scrollIntoView();$('#q').focus({preventScroll:true});
+    materialSelect.value='';garment='';category='Todos';pageIndex=0;render();$('#searchbox').hidden=false;$('#catalogo').scrollIntoView();$('#q').focus({preventScroll:true});
   } else if (el.dataset.action==='order') showOrder();
   else if (el.dataset.action==='continue') {
     dialog.close();
@@ -617,11 +647,11 @@ document.addEventListener('click', event => {
 dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
 $('.styles').addEventListener('change', event => {
   garment=event.target.value;
-  visibleLimit=10;
+  pageIndex=0;
   render();
   $('#garment').focus({preventScroll:true});
 });
-$('#q').addEventListener('input', () => {visibleLimit=10;render();});
+$('#q').addEventListener('input', () => {pageIndex=0;render();});
 render();
 
 
