@@ -90,7 +90,7 @@ function renderVariants() {
   const list=byId('variants'); list.replaceChildren();
   for (const [i,v] of editing.variants.entries()) {
     const row=document.createElement('div');row.className='variant';
-    for (const [key,label] of [['size','Talla'],['color','Color']]) {
+    for (const [key,label] of [['color','Color']]) {
       const input=document.createElement('input');input.required=true;input.maxLength=40;input.value=v[key];
       input.oninput=()=>{v[key]=input.value.trim();};row.append(labeled(label,input));
     }
@@ -116,6 +116,9 @@ function show(id) {
   dirty=!data.products[id];
   if (dirty) {let n=101+id;while(data.products.some(p=>p.code?.toLowerCase()==='rm-'+n))n++;editing.code='RM-'+n;}
   for (const k of ['code','name','category','type','material','description','price']) fields.namedItem(k).value=editing[k]??'';
+  const precios=tarifas(editing);
+  fields.price.value=precios.unidad ?? '';
+  fields.docena.value=precios.docena ?? '';
   fields.illustrative.checked=editing.illustrative;
   byId('heading').textContent=data.products[id]?editing.name:'Nueva prenda';
   byId('save-product').textContent=data.products[id]?'Guardar cambios':'Crear prenda';
@@ -141,7 +144,13 @@ async function save() {
   for (const k of ['code','name','category','type','material','description']) editing[k]=fields.namedItem(k).value.trim();
   editing.type ||= editing.category;
   if (!data.products[current] && editing.image === 'assets/p0.webp') { status('Elige una foto para la nueva prenda.');return false; }
-  editing.price=fields.price.value===''?null:Number(fields.price.value);editing.illustrative=fields.illustrative.checked;
+  const unit=fields.price.value===''?null:Number(fields.price.value);
+  const dozen=fields.docena.value===''?null:Number(fields.docena.value);
+  const actual=tarifas(data.products[current] || {});
+  if(unit!==(actual.unidad ?? null) || dozen!==(actual.docena ?? null)){
+    editing.tarifaEditada=true;editing.price=unit;editing.docena=dozen;
+  }
+  editing.illustrative=fields.illustrative.checked;
   const next={...data,products:[...data.products]};next.products[current]=structuredClone(editing);
   try { validate(next); } catch (e) { status(e.message);return false; }
   if (await publicar(next)) {dirty=false;categoriasUI();show(current);status('Ficha guardada en el borrador.');return true;}
@@ -150,7 +159,7 @@ async function save() {
 form.oninput=()=>{dirty=true;};
 form.onsubmit=e=>{e.preventDefault();save();};
 byId('add').onclick=()=>{if (!busy && mayLeave()) show(data.products.length);};
-byId('add-variant').onclick=()=>{if(!busy){editing.variants.push({size:'',color:'',available:true});dirty=true;renderVariants();}};
+byId('add-variant').onclick=()=>{if(!busy){editing.variants.push({size:'Estándar',color:'',available:true});dirty=true;renderVariants();}};
 byId('find').oninput=renderList;
 byId('photo').onchange=e=>handlePhoto(e.target,image=>{editing.image=image;byId('remove-photo').disabled=false;attachPhoto(byId('preview'),byId('download-photo'),image,editing.code);});
 byId('remove-photo').onclick=()=>{
@@ -248,20 +257,20 @@ function categoriasUI() {
       if(!confirm('¿Eliminar «'+c+'» del borrador?'+(count?' Sus '+count+' prendas pasarán a «'+destination.value+'».':'')))return;
       const replacement=destination.value || others[0];
       const tienda={...settings,categorias:others,temas:(settings.temas || []).filter(t=>t.categoria!==c)};
-      if((settings.coleccionTemporada || 'Colección navideña')===c)tienda.coleccionTemporada=replacement;
+      if((temporadaActiva(settings))===c)tienda.coleccionTemporada=replacement;
       const products=data.products.map(p=>p.category===c?{...p,category:replacement}:p);
       if(await publicar({...data,products,tienda})){settings=tienda;categoriasUI();show(current);ajustesUI();status('Categoría eliminada del borrador.');}
     };
     li.append(title,theme);if(count)li.append(destination);li.append(remove);return li;
   }));
   const seasonSelect=byId('coleccion-temporada');
-  const selectedSeason=settings.coleccionTemporada || 'Colección navideña';
+  const selectedSeason=temporadaActiva(settings);
   seasonSelect.replaceChildren(...catalogCategories.map(c=>new Option(c,c)));
   seasonSelect.value=catalogCategories.includes(selectedSeason)?selectedSeason:(catalogCategories.find(c=>c.toLowerCase().includes('navid')) || catalogCategories[0]);
 }
 function ajustesUI() {
   nuevaPortada=undefined;
-  byId('coleccion-temporada').value=settings.coleccionTemporada || (catalogCategories.includes('Colección navideña')?'Colección navideña':catalogCategories[0]);
+  byId('coleccion-temporada').value=temporadaActiva(settings);
   for (const key of ['telefono','instagram','facebook','tiktok']) byId(key).value=settings[key] || '';
   byId('whatsapp-url').value=settings.whatsappLink || '';
   if(['assets/rommell-cover.webp','assets/portada-rommell.webp','assets/rommell-cover-brand.webp'].includes(settings.portada))settings.portada='assets/rommell-cover-photo.webp';
@@ -313,7 +322,16 @@ byId('category-form').onsubmit=async e=>{
   const name=byId('new-category').value.trim();
   if(!name || ['Todos',...catalogCategories].some(c=>c.localeCompare(name,'es',{sensitivity:'base'})===0))return status('Escribe un nombre de categoría distinto.');
   const tienda={...settings,categorias:[...catalogCategories,name]};
-  if(await publicar({...data,tienda})) {settings=tienda;categoriasUI();e.target.reset();status('Categoría agregada. Ya puedes elegirla al cargar una prenda.');}
+  if(busy)return;
+  if(productionMode){
+    busy=true;
+    try{
+      await adminRequest('/api/categorias',{categorias:tienda.categorias});
+      data={...data,tienda};
+    }catch(error){status(error.message);return;}
+    finally{busy=false;}
+  }else if(!await publicar({...data,tienda}))return;
+  settings=tienda;categoriasUI();e.target.reset();status('Categoría agregada al borrador.');
 };
 let nuevaPortada;
 byId('settings-form').oninput=()=>{settingsDirty=true;};
@@ -374,6 +392,7 @@ async function adminRequest(path,payload){
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,revision})});
   const info=await response.json();
   if(!response.ok)throw Error(info.error || 'La operación falló.');
+  if(path==='/api/categorias' && (!info?.revision || info.revision===revision))throw Error('La categoría no se guardó. Revisa que la actualización SQL esté instalada.');
   publicationState(info);revision=info.revision;
 }
 byId('publish-now').onclick=async()=>{

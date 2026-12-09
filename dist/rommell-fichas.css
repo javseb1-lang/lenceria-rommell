@@ -1,0 +1,21 @@
+@font-face{font-family:"Cormorant Garamond";src:url(assets/type/cormorant-latin.woff) format("woff");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Cormorant Garamond";src:url(assets/type/cormorant-italic-latin.woff) format("woff");font-style:italic;font-weight:300 700;font-display:swap}
+:root{--ui:"DM Sans",Arial,sans-serif}
+body,button,input,select,textarea,.catalog-help,.catalog .meta{font-family:"DM Sans",sans-serif}
+main h2,main h3,dialog h2,dialog h3,#catalogo .item strong,.orbit-card span,.season-photo span{font-family:"Cormorant Garamond",Georgia,serif}
+#catalogo .item strong{display:block;font-size:clamp(21px,2vw,26px);line-height:1.22}
+#catalogo .ficha-datos{display:block;font:400 14px/1.5 "DM Sans",sans-serif;margin-top:4px}
+#inicio.campana-oro{aspect-ratio:1232/733;height:auto;min-height:0;--capa:url(assets/oro-pc-letras.webp);--reflejo:36%}
+#inicio.campana-oro .portada-foto{object-fit:fill}
+#inicio.campana-oro .portada-marca,#inicio.campana-oro:after{display:none}
+#inicio.campana-oro .oro-luz{position:absolute;inset:0;pointer-events:none;background:var(--capa) center/100% 100%;filter:drop-shadow(1px 2px 0 #784314) drop-shadow(1px 2px 0 #59320a) drop-shadow(0 3px 3px #200905)}
+.oro-luz:after{content:"";position:absolute;inset:0;mask:var(--capa) center/100% 100%;background:linear-gradient(112deg,transparent calc(var(--reflejo) - 10%),#ffefbf82 var(--reflejo),transparent calc(var(--reflejo) + 10%))}
+@media(max-width:650px){#inicio.campana-oro{aspect-ratio:424/799;--capa:url(assets/oro-cel-letras.webp)}}
+
+#catalogo .card .item strong{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:clamp(24px,2.25vw,34px);line-height:1.08}
+#temporada .season-heading h2,#catalogo .catalog-mast h2,#seleccion .salon-heading h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600}
+#catalogo .card .photo{width:fit-content;max-width:100%;height:auto;aspect-ratio:auto;margin-inline:auto;border-radius:16px;overflow:hidden}
+#catalogo .card .photo img{width:auto;height:auto;max-width:100%;max-height:clamp(285px,33vw,495px);aspect-ratio:auto;object-fit:contain;transform:none}
+#catalogo .card:nth-child(even){margin-top:0}
+#temporada[data-christmas=true] .season-image-window{width:fit-content;max-width:100%;margin-inline:auto;aspect-ratio:auto;border-radius:24px 24px 5px 5px}
+#temporada[data-christmas=true] .season-image-window img{display:block;width:auto;height:auto;max-width:100%;max-height:clamp(275px,30vw,435px);aspect-ratio:auto;object-fit:contain;transform:none}

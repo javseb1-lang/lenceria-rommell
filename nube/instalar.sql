@@ -29,10 +29,19 @@ begin
     on conflict(dia,producto,tipo) do update set cantidad=actividad.cantidad+1;
     return 'true';
   end if;
-  if op in ('guardar','confirmar','restaurar') then
+  if op in ('guardar','confirmar','restaurar','categorias') then
     select * into c from catalogo where id for update;
     if (p->>'revision') is distinct from c.revision::text then raise sqlstate 'PT409' using message='Otra ventana guardó cambios. Recarga el panel.'; end if;
-    if op='confirmar' and c.live<>c.draft then
+    if op='categorias' then
+      if jsonb_typeof(p->'categorias') is distinct from 'array' then raise exception 'Se requiere una lista de categorías'; end if;
+      if jsonb_array_length(p->'categorias')=0 or exists (
+        select 1 from jsonb_array_elements(p->'categorias') e(value)
+        where jsonb_typeof(value)<>'string' or length(trim(value #>> '{}')) not between 1 and 80
+      ) then raise exception 'Nombre de categoría inválido'; end if;
+      update catalogo set draft=jsonb_set(draft,'{tienda}',
+        coalesce(nullif(draft->'tienda','null'::jsonb),'{}'::jsonb) ||
+        jsonb_build_object('categorias',p->'categorias','categoriasTemporadaV2',true)),revision=gen_random_uuid() where id;
+    elsif op='confirmar' and c.live<>c.draft then
       insert into cupo values(mes_actual,1) on conflict(mes) do update set usadas=cupo.usadas+1 where cupo.usadas<500;
       if not found then raise sqlstate 'PT409' using message='Alcanzaste las 500 publicaciones del mes.'; end if;
       update catalogo set live=draft where id;

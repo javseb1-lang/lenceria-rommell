@@ -10,6 +10,20 @@ const portadaPredeterminada='assets/rommell-cover-photo.webp';
 const portadaActual=['assets/rommell-cover.webp','assets/portada-rommell.webp','assets/rommell-cover-brand.webp'].includes(tienda.portada)?portadaPredeterminada:tienda.portada;
 portada.src = portadaActual;
 document.querySelector('.portada-mobile').srcset=portadaActual===portadaPredeterminada?'assets/rommell-cover-mobile-photo.webp':portadaActual;
+if(portadaActual===portadaPredeterminada){
+  const hero=portada.closest('#inicio');
+  portada.src='assets/oro-pc.webp';
+  document.querySelector('.portada-mobile').srcset='assets/oro-cel.webp';
+  hero.classList.add('campana-oro');
+  const media=document.createElement('div');
+  media.className='oro-luz';media.setAttribute('aria-hidden','true');hero.append(media);
+  function iluminar(event){
+    const bounds=hero.getBoundingClientRect();
+    hero.style.setProperty('--reflejo',(event.clientX-bounds.left)/bounds.width*100+'%');
+  }
+  hero.addEventListener('pointermove',iluminar);
+  hero.addEventListener('pointerdown',iluminar);
+}
 portada.alt = 'Portada de Lencería Rommell';
 const redes = document.querySelector('#redes-rommell');
 const whatsappNumber=String(tienda.telefono||'').replace(/\D/g,'');
@@ -39,22 +53,19 @@ const tones = ['Vino','Negro','Marfil'];
 const variantPrefix = {3:'corse',7:'set-0'};
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function priceText(record) {
-  if(typeof record.price!=='number' || !Number.isFinite(record.price))return '';
-  return 'Bs '+record.price.toLocaleString('es-BO',{maximumFractionDigits:2})+' / unidad';
+  const {unidad,docena}=tarifas(record);
+  if (!Number.isFinite(unidad)) return '';
+  return ['Bs '+unidad+' por unidad','Bs '+(3*unidad)+' por 3 prendas',
+    Number.isFinite(docena)?'Bs '+docena+' por docena':'Docena a consultar'].join(' · ');
 }
 function colorsFor(item) {
   const variants=records[item].variants || [];
   if(variants.length)return [...new Set(variants.map(v=>v.color || ''))];
   return variantPrefix[item] && records[item].image === 'assets/p'+item+'.webp' ? tones : [''];
 }
-function sizesFor(item) {
-  const variants=records[item].variants || [];
-  if(!variants.length)return sizeOptions;
-  return [...new Set(['',...variants.map(v=>v.size || '')])];
-}
 function saleable(item,color,size) {
   const variants=records[item].variants || [];
-  return !variants.length || variants.some(v=>v.available && (!color || v.color===color) && (!size || v.size===size));
+  return !variants.length || variants.some(v=>v.available && (!color || v.color===color));
 }
 const chosenTone = {};
 const setPieces = [
@@ -64,7 +75,7 @@ const setPieces = [
 ];
 function catalogPhoto(id,color=currentTone(id),size='') {
   const record=records[id],variants=record.variants || [];
-  const photo=variants.find(v=>v.color===color && (!size || v.size===size) && v.image);
+  const photo=variants.find(v=>v.color===color && v.image);
   if(photo)return photo.image;
   const chosenIllustration=record.image==='assets/p'+id+'.webp' && variantPrefix[id] && tones.includes(color);
   return chosenIllustration ? 'assets/'+variantPrefix[id]+'-'+tones.indexOf(color)+'.webp' : record.image;
@@ -74,10 +85,11 @@ function currentTone(id) {
 }
 const seasonalCategory = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function applySeasonalCollection() {
-  const name=tienda.coleccionTemporada || (tienda.categorias.includes('Colección navideña')?'Colección navideña':tienda.categorias[0]);
-  const items=activeRecords.filter(p=>seasonalCategory(p.category)===seasonalCategory(name));
+  const name=temporadaActiva(tienda);
+  const mamanuela=esMamanuela(name);
+  const items=activeRecords.filter(p=>mamanuela ? esMamanuela(p.category) : seasonalCategory(p.category)===seasonalCategory(name));
   const gallery=$('.season-gallery'), card=$('.season-photo'), controls=$('.season-controls');
-  $('#seasonal-title').textContent=name;
+  $('#seasonal-title').textContent=mamanuela?'Colección navideña':name;
   gallery.dataset.christmas=String(temaColeccion(name,tienda)==='navidad');
   gallery.dataset.theme=temaColeccion(name,tienda);
   if(!items.length){
@@ -141,7 +153,7 @@ function updateAvailability(id) {
   const tone=currentTone(id);
   const size=form.elements.size;
   const qty=form.elements.qty;
-  for(const opt of size.options)opt.disabled=!saleable(id,tone,opt.value);
+
   const enabled=saleable(id,tone,size.value);
   form.querySelector('[type="submit"]').disabled=!enabled;
   qty.disabled=!enabled;
@@ -196,7 +208,7 @@ function render() {
   const grid=$('.products');
   grid.innerHTML=matches.slice(0,visibleLimit).map(record=>{
     const i=record.id;
-    return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img loading="lazy" alt="'+esc(record.name)+'" data-colored="'+i+'" src="'+esc(catalogPhoto(i,currentTone(i)))+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
+    return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img loading="lazy" alt="'+esc(record.name)+'" data-colored="'+i+'" src="'+esc(catalogPhoto(i,currentTone(i)))+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong><small class="ficha-datos">Estándar · '+esc(priceText(record) || 'Consultar precio')+'</small></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
   }).join('') || '<p>Sin modelos disponibles para esta selección.</p>';
   const shown = Math.min(visibleLimit, matches.length);
   const nextCount = Math.min(10, matches.length - shown);
@@ -225,7 +237,7 @@ function trackActivity(kind,ids){
 function whatsapp(message) {
   return 'https://wa.me/'+tienda.telefono+'?text='+encodeURIComponent(message);
 }
-const sizeOptions = ['', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'Surtidas'];
+const sizeOptions = ['', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'Surtidas', 'Estándar'];
 const selectionKey = 'rommell-consulta-v1';
 
 function validQuantity(value) {
@@ -242,7 +254,7 @@ function cleanRow(row) {
       if (!part || !Number.isInteger(part.piece) || !setPieces[part.piece] ||
           (index === 0) !== (part.piece === 0) ||
           !tones.includes(part.color) || !sizeOptions.includes(part.size)) return null;
-      parts.push({piece:part.piece,color:part.color,size:part.size});
+      parts.push({piece:part.piece,color:part.color,size:"Estándar"});
     }
     return {kind:'set',parts,qty:row.qty};
   }
@@ -250,7 +262,7 @@ function cleanRow(row) {
       !products[row.item] || typeof row.size !== 'string' || row.size.length>100) return null;
   const color = row.color ?? '';
   if (typeof color!=='string' || color.length>100) return null;
-  return {item:row.item,size:row.size,color,qty:row.qty};
+  return {item:row.item,size:"Estándar",color,qty:row.qty};
 }
 
 function loadSelection() {
@@ -298,7 +310,7 @@ function addRows(rows) {
     if (validated.kind === 'set') {
       if (!saleable(7,validated.parts[0].color,validated.parts[0].size)) return false;
     } else if (!colorsFor(validated.item).includes(validated.color) ||
-        !sizesFor(validated.item).includes(validated.size) || !saleable(validated.item,validated.color,validated.size)) return false;
+        !saleable(validated.item,validated.color,validated.size)) return false;
     const key = rowKey(validated);
     const match = next.find(entry=>rowKey(entry) === key);
     if (match) {
@@ -332,12 +344,20 @@ function consultationText(rows) {
       complete=false;
       return row.qty+' × Conjunto personalizado\n'+row.parts.map(componentText).join('\n')+'\nPrecio a consultar';
     }
-    const p=records[row.item], price=p.price;
+    const p=records[row.item];
+    const {unidad:price,docena}=tarifas(p);
     const details=[row.qty+' × '+p.name+' ('+productCodes[row.item]+')', p.category,
       formatVariant(row.color,row.size), p.material && 'Material: '+p.material];
     if(Number.isFinite(price)){
-      total+=row.qty*price;
-      details.push(money(price)+' por unidad · Subtotal '+money(row.qty*price));
+      const packs=Math.floor(row.qty/12);
+      if(packs && !Number.isFinite(docena)){
+        complete=false;
+        details.push(money(price)+' por unidad · Confirmar precio por docena');
+        return details.filter(Boolean).join('\n');
+      }
+      const subtotal=packs*(docena || 0)+(row.qty%12)*price;
+      total+=subtotal;
+      details.push(priceText(p)+' · Subtotal '+money(subtotal));
     }else{complete=false;details.push('Precio a consultar');}
     return details.filter(Boolean).join('\n');
   });
@@ -369,20 +389,6 @@ function offerPhoto(container,row,getMessage){
   }).catch(()=>{});
 }
 
-function assortmentForm(item) {
-  const colors = colorsFor(item);
-  const sizes = sizesFor(item).filter(size=>size && size !== 'Surtidas');
-  if(!sizes.length)return '';
-  return `<details class="assortment"><summary>Preparar un surtido por talla</summary>
-    <form data-assort="${item}"><div class="assort-scroll"><table><caption>Unidades deseadas por talla</caption>
-    <thead><tr><th scope="col">Tono</th>${sizes.map(size=>'<th scope="col">'+esc(size)+'</th>').join('')}</tr></thead><tbody>
-    ${colors.map(color=>`<tr><th scope="row">${esc(color || 'Modelo')}</th>${sizes.map(size=>`
-      <td><input type="number" min="0" step="1" placeholder="0" data-size="${esc(size)}" data-color="${esc(color)}" ${saleable(item,color,size)?"":"disabled"}
-        aria-label="Unidades de ${esc(products[item][0])}, ${esc(color)} talla ${esc(size)}"></td>`).join('')}</tr>`).join('')}
-    </tbody></table></div><button class="order-primary">Añadir surtido a mi consulta</button>
-    <p class="assort-feedback" role="status"></p></form></details>`;
-}
-
 function openPanel(content, kind = 'saved') {
   const alreadyOpen = dialog.open;
   dialog.dataset.panel = kind;
@@ -412,7 +418,6 @@ function relatedItems(item) {
 
 function showItem(i) {
   const [name,cat,description] = products[i];
-  const sizes = sizesFor(i).map(size => `<option value="${esc(size)}">${esc(size || 'Por definir')}</option>`).join('');
   openPanel(`
     <div class="piece-layout">
       <button class="zoom piece-image" aria-pressed="false" aria-label="Ampliar detalle de ${esc(name)}">
@@ -426,13 +431,12 @@ function showItem(i) {
         <form class="selection-form" data-add="${i}">
           <fieldset><legend>Consulta al por mayor</legend>${toneSelector(i)}
             <div class="order-fields">
-              <label>Talla deseada<select name="size">${sizes}</select></label>
+              <label>Talla<input name="size" readonly value="Estándar"></label>
               <label>Unidades<input type="number" name="qty" min="1" step="1" value="1" required></label>
             </div>
             <button class="order-primary" type="submit">Añadir a mi consulta</button><button type="button" class="order-back" data-single-consult>Consultar esta prenda por WhatsApp</button>
           </fieldset>
         </form>
-        ${assortmentForm(i)}
         <p class="variant-status" aria-live="polite"></p><p class="note">${records[i].illustrative ? "Modelo ilustrativo. " : ""}Rommell confirma tu pedido por WhatsApp.</p>
       </div>
     </div>
@@ -441,11 +445,11 @@ function showItem(i) {
 }
 
 function updateOrderMinimum() {
-  const remaining = 6n - totalUnits();
+  const remaining = 3n - totalUnits();
   const send = inside.querySelector('[data-send-order]');
   if (!send) return;
   const note = inside.querySelector('[data-minimum]');
-  note.textContent = remaining > 0n ? 'Faltan '+remaining+' '+(remaining===1n?'unidad':'unidades')+' para el mínimo de 6.' : 'Pedido mínimo de 6 unidades alcanzado.';
+  note.textContent = remaining > 0n ? 'Faltan '+remaining+' '+(remaining===1n?'unidad':'unidades')+' para el mínimo de 3.' : 'Pedido mínimo de 3 unidades alcanzado.';
   if (remaining > 0n) send.removeAttribute('href');
   else send.href = consultationLink();
   send.setAttribute('aria-disabled', String(remaining > 0n));
@@ -480,18 +484,6 @@ function showOrder() {
 }
 
 inside.addEventListener('submit', event => {
-  const assortment = event.target.closest('[data-assort]');
-  if (assortment) {
-    event.preventDefault();
-    const fields = Array.from(assortment.querySelectorAll('input'));
-    const rows = fields.filter(input=>input.value && input.valueAsNumber !== 0).map(input=>({
-      item:Number(assortment.dataset.assort),color:input.dataset.color,size:input.dataset.size,qty:input.valueAsNumber
-    }));
-    if (addRows(rows)) showOrder();
-    else assortment.querySelector('.assort-feedback').textContent = rows.length ?
-      'Revisa las cantidades del surtido.' : 'Indica al menos una unidad en la tabla.';
-    return;
-  }
   const form = event.target.closest('[data-add]');
   if (!form) return;
   event.preventDefault();

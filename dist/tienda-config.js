@@ -3,11 +3,25 @@ function opcionesTienda(model) {
   return {
     telefono: '59169934240', portada: 'assets/rommell-cover-photo.webp', facebook: '', instagram: '', tiktok: '',
     ...model.tienda,
-    categorias: [...new Set([...(model.tienda?.categorias ?? categoriasIniciales), ...model.products.filter(p=>!p.deleted).map(p => p.category)])]
+    categoriasTemporadaV2: true,
+    categorias: [...new Set([...(model.tienda?.categorias ?? categoriasIniciales), ...(model.tienda?.categoriasTemporadaV2 ? [] : ["Bata","Hallowen"].filter(c=>!(model.tienda?.categorias || []).some(v=>v.localeCompare(c,"es",{sensitivity:"base"})===0))), ...model.products.filter(p=>!p.deleted).map(p => p.category)])]
   };
 }
 
+function esMamanuela(nombre) {
+  return /^mama\s*nuelas?$/i.test(String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
+}
+function esNavidad(nombre) {
+  return esMamanuela(nombre) || /navid/i.test(nombre || '');
+}
+function temporadaActiva(tienda) {
+  const elegida=tienda.coleccionTemporada;
+  if (elegida && !esNavidad(elegida)) return elegida;
+  return tienda.categorias.find(esMamanuela) || elegida || tienda.categorias.find(esNavidad) || tienda.categorias[0];
+}
+
 function temaColeccion(nombre,tienda){
+  if(esMamanuela(nombre))return 'navidad';
   const guardado=(tienda.temas || []).find(t=>t.categoria===nombre);
   if(guardado)return guardado.tema;
   const n=String(nombre).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -22,4 +36,14 @@ function temaColeccion(nombre,tienda){
   if(/cors[eé]/.test(n))return 'corseteria';
   if(/pijama|piyama|camison/.test(n))return 'pijamas';
   return 'clasico';
+}
+
+function tarifas(prenda) {
+  if (prenda.tarifaEditada) return {unidad:prenda.price, docena:prenda.docena};
+  const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  for (const texto of [prenda.name, prenda.type, prenda.category].map(normalizar)) {
+    if (/\b(arabes?|bella genio)\b/.test(texto)) return {unidad:180,docena:null};
+    if (/\b(policias?|colegialas?|conejitas?|marineras?|gatas?|enfermeras?|militar(?:es)?|mucamas?|caperucita roja|mamanuelas?)\b/.test(texto)) return {unidad:100,docena:850};
+  }
+  return {unidad:prenda.price,docena:prenda.docena};
 }
