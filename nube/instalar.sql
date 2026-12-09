@@ -26,6 +26,55 @@ returns jsonb language sql stable set search_path=pg_catalog,rommell as $merge$
     )) else base end
 $merge$;
 revoke all on function rommell.con_prendas(jsonb) from public, anon, authenticated;
+-- Los dos manifiestos conservan el orden de las fichas y comparten las fotos.
+create table if not exists rommell.contenido (
+  clave text primary key, valor jsonb not null
+);
+revoke all on rommell.contenido from public, anon, authenticated;
+create or replace function rommell.referencia(v jsonb) returns text
+language plpgsql set search_path=pg_catalog,rommell as $ref$
+declare k text:=encode(sha256(convert_to(v::text,'UTF8')),'hex');
+begin
+  insert into contenido values(k,v) on conflict do nothing;
+  return k;
+end $ref$;
+create or replace function rommell.empaquetar(modelo jsonb) returns jsonb
+language plpgsql set search_path=pg_catalog,rommell as $pack$
+declare m jsonb; ids jsonb;
+begin
+  select coalesce(jsonb_agg(rommell.referencia(v) order by n),'[]'::jsonb)
+    into ids from jsonb_array_elements(modelo->'products') with ordinality t(v,n);
+  m:=jsonb_set(modelo,'{products}',ids);
+  if m#>>'{tienda,portada}' like 'data:%' then
+    m:=jsonb_set(m,'{tienda,portada}',jsonb_build_object('foto',rommell.referencia(m#>'{tienda,portada}')));
+  end if;
+  return m;
+end $pack$;
+create or replace function rommell.expandir(m jsonb) returns jsonb
+language sql stable set search_path=pg_catalog,rommell as $expand$
+ select jsonb_set(case when jsonb_typeof(m#>'{tienda,portada}')='object' then
+   jsonb_set(m,'{tienda,portada}',(select valor from contenido where clave=m#>>'{tienda,portada,foto}'))
+   else m end,'{products}',
+   (select coalesce(jsonb_agg(c.valor order by n),'[]'::jsonb)
+    from jsonb_array_elements_text(m->'products') with ordinality t(k,n)
+    join contenido c on c.clave=t.k))
+$expand$;
+revoke all on function rommell.referencia(jsonb), rommell.empaquetar(jsonb), rommell.expandir(jsonb) from public, anon, authenticated;
+-- Conversión transaccional única, incluido cualquier borrador que falló al publicar.
+lock table rommell.catalogo in exclusive mode;
+do $migration$
+declare c rommell.catalogo; borrador jsonb;
+begin
+  select * into c from rommell.catalogo where id;
+  if found and jsonb_typeof(c.live#>'{products,0}')='object' then
+    borrador:=rommell.empaquetar(c.draft);
+    update rommell.catalogo set live=rommell.empaquetar(c.live),draft=borrador where id;
+    for borrador in select ficha from rommell.prendas_pendientes order by id loop
+      update rommell.catalogo set draft=jsonb_set(draft,array['products',borrador->>'id'],to_jsonb(rommell.referencia(borrador))) where id;
+    end loop;
+    delete from rommell.prendas_pendientes;
+  end if;
+end $migration$;
 -- Solo la función del servidor puede acceder a este esquema.
 create or replace function public.rommell_api(op text, p jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, rommell as $$
@@ -34,10 +83,10 @@ declare
   mes_actual text := to_char(hoy,'YYYY-MM'); usadas int; resultado jsonb; filas jsonb; historico jsonb;
 begin
   if op='iniciar' then
-    insert into catalogo(id,draft,live) values(true,p,p) on conflict do nothing;
+    insert into catalogo(id,draft,live) select true,m,m from (select rommell.empaquetar(p) m) inicial where not exists(select 1 from catalogo) on conflict do nothing;
     return 'true';
   end if;
-  if op='publico' then return (select live from catalogo where id); end if;
+  if op='publico' then return (select rommell.expandir(live) from catalogo where id); end if;
   if op='actividad' then
     if p->>'kind' not in ('favorito','consulta') or jsonb_array_length(p->'ids') not between 1 and 2000 then raise exception 'Actividad inválida'; end if;
     insert into actividad select distinct hoy,i::int,p->>'kind',1 from jsonb_array_elements_text(p->'ids') x(i)
@@ -50,22 +99,24 @@ begin
     if op='prendas' then
       if jsonb_typeof(p->'prendas') is distinct from 'array' then raise exception 'Faltan las fichas'; end if;
       if jsonb_array_length(p->'prendas') not between 1 and 2000 then raise exception 'Cantidad de fichas inválida'; end if;
-      select greatest(jsonb_array_length(c.draft->'products'),coalesce(max(id)+1,0)) into siguiente from prendas_pendientes;
+      siguiente:=jsonb_array_length(c.draft->'products');
       for nueva_ficha in select value from jsonb_array_elements(p->'prendas') loop
         if coalesce(nueva_ficha->>'id','') !~ '^[0-9]{1,4}$' then raise exception 'Ficha inválida'; end if;
         posicion:=(nueva_ficha->>'id')::int;
         if posicion>siguiente or posicion>=2000 then raise exception 'Orden de fichas inválido'; end if;
-        insert into prendas_pendientes(id,ficha) values(posicion,nueva_ficha)
-          on conflict(id) do update set ficha=excluded.ficha;
+        c.draft:=jsonb_set(c.draft,array['products',posicion::text],to_jsonb(rommell.referencia(nueva_ficha)));
         siguiente:=greatest(siguiente,posicion+1);
       end loop;
-      update catalogo set revision=gen_random_uuid() where id;
+      update catalogo set draft=c.draft,revision=gen_random_uuid() where id;
     elsif op='ajustes' then
       if jsonb_typeof(p->'ajustes') is distinct from 'object' then raise exception 'Ajustes inválidos'; end if;
       if coalesce(p->'ajustes'->>'telefono','') !~ '^[1-9][0-9]{6,14}$' or exists(
         select 1 from jsonb_object_keys(p->'ajustes') k where k not in
         ('telefono','whatsappLink','contactoUnificado','temporadaElegidaV3','coleccionTemporada','instagram','facebook','tiktok','portada')
       ) then raise exception 'Ajustes inválidos'; end if;
+      if p#>>'{ajustes,portada}' like 'data:%' then
+        p:=jsonb_set(p,'{ajustes,portada}',jsonb_build_object('foto',rommell.referencia(p#>'{ajustes,portada}')));
+      end if;
       update catalogo set draft=jsonb_set(draft,'{tienda}',coalesce(nullif(draft->'tienda','null'::jsonb),'{}'::jsonb) || (p->'ajustes')),
         revision=gen_random_uuid() where id;
     elsif op='categorias' then
@@ -77,19 +128,17 @@ begin
       update catalogo set draft=jsonb_set(draft,'{tienda}',
         coalesce(nullif(draft->'tienda','null'::jsonb),'{}'::jsonb) ||
         jsonb_build_object('categorias',p->'categorias','categoriasTemporadaV2',true)),revision=gen_random_uuid() where id;
-    elsif op='confirmar' and (exists(select 1 from prendas_pendientes) or c.live<>c.draft) then
+    elsif op='confirmar' and c.live<>c.draft then
       insert into cupo values(mes_actual,1) on conflict(mes) do update set usadas=cupo.usadas+1 where cupo.usadas<500;
       if not found then raise sqlstate 'PT409' using message='Alcanzaste las 500 publicaciones del mes.'; end if;
-      c.draft:=rommell.con_prendas(c.draft);
-      update catalogo set live=c.draft,draft=c.draft where id;
-      delete from prendas_pendientes;
+      update catalogo set live=draft where id;
     elsif op in ('guardar','restaurar') then
       if coalesce(p->'model'->>'version','')<>'1' or coalesce(jsonb_array_length(p->'model'->'products'),0) not between 9 and 2000 or exists (
         select 1 from jsonb_array_elements(p->'model'->'products') with ordinality as prod(v,n)
         where (v->>'id')::bigint is distinct from n-1
       ) then raise exception 'Catálogo inválido'; end if;
-      update catalogo set draft=p->'model',revision=gen_random_uuid() where id and (exists(select 1 from prendas_pendientes) or draft<>p->'model');
-      delete from prendas_pendientes;
+      c.draft:=rommell.empaquetar(p->'model');
+      update catalogo set draft=c.draft,revision=gen_random_uuid() where id and draft<>c.draft;
       if op='restaurar' then
         if coalesce(p->'backup'->>'formato','')<>'rommell-1' or coalesce(jsonb_typeof(p->'backup'->'daily'),'')<>'array' or coalesce(jsonb_typeof(p->'backup'->'metric'),'')<>'array' then raise exception 'Respaldo inválido'; end if;
         delete from actividad;
@@ -101,19 +150,28 @@ begin
       end if;
     end if;
   end if;
+  -- Solo las revisiones de prendas o portadas aún referenciadas ocupan espacio.
+  if op in ('prendas','restaurar','guardar','ajustes','confirmar') then
+    delete from contenido where clave not in (
+      select jsonb_array_elements_text(draft->'products') from catalogo
+      union all select jsonb_array_elements_text(live->'products') from catalogo
+      union all select coalesce(draft#>>'{tienda,portada,foto}','') from catalogo
+      union all select coalesce(live#>>'{tienda,portada,foto}','') from catalogo
+    );
+  end if;
   if op in ('reportes','respaldo') then
     select coalesce(jsonb_agg(jsonb_build_array(producto,tipo,total) order by total desc,producto),'[]') into filas
       from (select producto,tipo,sum(cantidad) total from actividad where
         case p->>'dias' when '7' then dia between hoy-6 and hoy when '30' then dia between hoy-29 and hoy else true end group by producto,tipo) q;
     if op='reportes' then return filas; end if;
     select coalesce(jsonb_agg(jsonb_build_array(dia,producto,tipo,cantidad)),'[]') into historico from actividad where dia<>date '0001-01-01';
-    return (select jsonb_build_object('formato','rommell-1','model',rommell.con_prendas(draft),'publicado',live,'metric',filas,'daily',historico) from catalogo where id);
+    return (select jsonb_build_object('formato','rommell-1','model',rommell.expandir(draft),'publicado',rommell.expandir(live),'metric',filas,'daily',historico) from catalogo where id);
   end if;
   select * into c from catalogo where id;
   if not found then return null; end if;
   select coalesce((select q.usadas from cupo q where mes=mes_actual),0) into usadas;
-  resultado:=jsonb_build_object('revision',c.revision,'production',true,'month',mes_actual,'published',usadas,'publicationLimit',500,'quotaReached',usadas>=500,'pending',case when op='prendas' or exists(select 1 from prendas_pendientes) then true else c.live<>c.draft end);
-  if op='leer' then resultado:=resultado||jsonb_build_object('model',rommell.con_prendas(c.draft)); end if;
+  resultado:=jsonb_build_object('revision',c.revision,'production',true,'month',mes_actual,'published',usadas,'publicationLimit',500,'quotaReached',usadas>=500,'pending',c.live<>c.draft);
+  if op='leer' then resultado:=resultado||jsonb_build_object('model',rommell.expandir(c.draft)); end if;
   return resultado;
 end $$;
 revoke all on function public.rommell_api(text,jsonb) from public,anon,authenticated;

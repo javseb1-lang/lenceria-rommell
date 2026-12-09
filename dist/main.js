@@ -4,7 +4,8 @@ const products=records.map(p=>p.deleted?null:[p.name,p.category,p.description]);
 const productCodes=records.map(p=>p.code || 'RM-'+(101+p.id));
 const types=records.map(p=>p.type);
 const tienda = opcionesTienda(window.ROMMELL_CATALOG);
-const categories = ['Todos', ...tienda.categorias];
+const categoriasConPrendas=new Set(activeRecords.map(p=>p.category));
+const categories = ['Todos', ...tienda.categorias.filter(c=>categoriasConPrendas.has(c))];
 const portada = document.querySelector('.portada-foto');
 const portadaPredeterminada='assets/rommell-cover-photo.webp';
 const portadaActual=['assets/rommell-cover.webp','assets/portada-rommell.webp','assets/rommell-cover-brand.webp'].includes(tienda.portada)?portadaPredeterminada:tienda.portada;
@@ -93,7 +94,7 @@ function applySeasonalCollection() {
   gallery.dataset.christmas=String(mamanuela || temaColeccion(name,tienda)==='navidad');
   gallery.dataset.theme=mamanuela?'navidad':temaColeccion(name,tienda);
   if(!items.length){
-    $('.season-stage').textContent='Próximamente habrá prendas en esta colección.';
+    gallery.hidden=true;
     controls.hidden=true;
     return;
   }
@@ -198,7 +199,7 @@ function render() {
   $('.filters').innerHTML = categories.map(c => '<button data-cat="'+esc(c)+'" aria-pressed="'+(c===category)+'">'+esc(c)+'</button>').join('');
   const available = [...new Set(activeRecords.filter(p=>category==='Todos' || p.category===category).map(p=>p.type))];
   $('.styles').innerHTML = '<label>Tipo de prenda <select id="garment"><option value="">Todas las prendas</option>'+available.map(t=>'<option'+(t===garment?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
-  $('#collection-nav').innerHTML='<a class="temporada-movil" href="#temporada">Temporada</a>'+categories.map(c=>'<a href="#catalogo" data-cat="'+esc(c)+'">'+(c==='Todos'?'Catálogo':esc(c))+'</a>').join('');
+  $('#collection-nav').innerHTML=($('#temporada').hidden?'':'<a class="temporada-movil" href="#temporada">Temporada</a>')+categories.map(c=>'<a href="#catalogo" data-cat="'+esc(c)+'">'+(c==='Todos'?'Catálogo':esc(c))+'</a>').join('');
   const query = normalize($('#q').value.trim());
   const ordered = activeRecords.slice().sort((a,b)=>Number(b.featured)-Number(a.featured));
   const matches=ordered.filter(record=>{

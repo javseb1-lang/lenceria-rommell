@@ -34,3 +34,12 @@ dialog .piece-copy :is(label,legend),#catalogo .catalog-refine h3{font:600 1.17r
 #temporada[data-christmas=true] .season-image-window{border-radius:17px}
 #temporada[data-christmas=true] .season-image-window img{padding:0;height:auto;max-height:clamp(310px,36vw,490px)}
 @media(max-width:759px){#temporada[data-christmas=true] .season-photo{max-width:95%}}
+#catalogo .card .photo{border:1px solid #b68b68;box-shadow:0 3px 10px #59172621;background:#f6e4d8;box-sizing:border-box}
+#catalogo .item strong{color:#50142b;font-weight:700}
+#catalogo .card .item strong{font-weight:700}
+#temporada[hidden]{display:none}
+@media(min-width:761px){#catalogo{background:radial-gradient(ellipse at 8% 12%,#e9b7c2,transparent 65%),linear-gradient(118deg,#edc5cd,#f5dedb 47%,#e7b4be)}}
+#seleccion .orbit-card{border:1px solid #e2b985;box-shadow:0 6px 18px #26081366}
+#seleccion .orbit-card:after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;background:linear-gradient(112deg,transparent 43%,#fff6cb40 49%,transparent 55%) -130% 0/240% 100% no-repeat;opacity:0}
+@media(prefers-reduced-motion:no-preference){#seleccion .orbit-card:is(:hover,:focus-visible):after{animation:rommell-luz 1.4s ease-out}#seleccion .orbit-card:first-child:after{animation:rommell-luz 9s ease-out infinite}}
+@keyframes rommell-luz{0%{opacity:0;background-position:120% 0}5%{opacity:.85}22%,100%{opacity:0;background-position:-100% 0}}
