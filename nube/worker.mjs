@@ -1,7 +1,7 @@
 const project = 'https://vofdddiwdswmliurzhtq.supabase.co';
 const api = {
   'GET /api/catalogo':'leer', 'GET /api/respaldo':'respaldo', 'GET /api/reportes':'reportes',
-  'POST /api/ajustes':'ajustes', 'POST /api/categorias':'categorias', 'POST /api/catalogo':'guardar', 'POST /api/confirmar':'confirmar',
+  'POST /api/prendas':'prendas', 'POST /api/ajustes':'ajustes', 'POST /api/categorias':'categorias', 'POST /api/catalogo':'guardar', 'POST /api/confirmar':'confirmar',
   'POST /api/restaurar':'restaurar', 'POST /api/actividad':'actividad'
 };
 const json = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});

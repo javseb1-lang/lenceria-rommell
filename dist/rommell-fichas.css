@@ -27,3 +27,10 @@ dialog .piece-copy :is(label,legend),#catalogo .catalog-refine h3{font:600 1.17r
 .precios-prenda dd{margin:.45rem 0 0;font:600 1rem/1.4 var(--ui);font-variant-numeric:tabular-nums}
 @media(max-width:410px){.precios-prenda{grid-template-columns:1fr}.precios-prenda div{display:flex;justify-content:space-between;align-items:baseline}.precios-prenda dd{margin:0}}
 .photo-actions[hidden]{display:none}
+#seleccion .orbit-card{display:block;padding:2px;overflow:hidden;border-radius:18px}
+#seleccion .orbit-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%;border-radius:15px}
+#temporada .season-photo span{display:none}
+#temporada[data-christmas=true] .season-photo{width:fit-content;max-width:min(46%,390px);padding:2px;border-radius:20px;overflow:hidden}
+#temporada[data-christmas=true] .season-image-window{border-radius:17px}
+#temporada[data-christmas=true] .season-image-window img{padding:0;height:auto;max-height:clamp(310px,36vw,490px)}
+@media(max-width:759px){#temporada[data-christmas=true] .season-photo{max-width:95%}}

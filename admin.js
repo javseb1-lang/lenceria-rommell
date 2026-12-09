@@ -216,9 +216,15 @@ async function publicar(next) {
   document.querySelector('main').inert=true;
   try {
     validate(next);
-    const response=await fetch('/api/catalogo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,model:next})});
+    const parcial=productionMode && next.tienda===data.tienda && next.products!==data.products;
+    const payload=parcial
+      ? {revision,prendas:next.products.filter((p,i)=>p!==data.products[i])}
+      : {revision,model:next};
+    if(parcial && !payload.prendas.length)return true;
+    const response=await fetch(parcial?'/api/prendas':'/api/catalogo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const result=await response.json();
     if (!response.ok) throw new Error(result.error);
+    if(parcial && result.revision===revision)throw Error('Actualiza la función SQL de Rommell para guardar fotos.');
     publicationState(result);revision=result.revision;
     data=next;
     return true;

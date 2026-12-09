@@ -123,7 +123,7 @@ function applySeasonalCollection() {
       const img=tile.querySelector('img');
       img.src=catalogPhoto(item.id);
       tile.dataset.item=item.id;
-      tile.querySelector('span').textContent=item.name;
+      img.alt='Ver '+item.name;
       if(step && !motion.matches)tile.animate([{opacity:.55,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:660});
     });
     $('#season-count').textContent=(page+1)+' / '+pages;
@@ -333,7 +333,7 @@ function formatVariant(color,size) {
 
 function componentText(part) {
   const piece = setPieces[part.piece];
-  return piece.code+' '+piece.name+' · '+formatVariant(part.color,part.size);
+  return piece.name+' · '+formatVariant(part.color,part.size);
 }
 
 function consultationText(rows) {
@@ -346,7 +346,7 @@ function consultationText(rows) {
     }
     const p=records[row.item];
     const {unidad:price,docena}=tarifas(p);
-    const details=[row.qty+' × '+p.name+' ('+productCodes[row.item]+')', p.category,
+    const details=[row.qty+' × '+p.name,
       formatVariant(row.color,row.size), p.material && 'Material: '+p.material];
     if(Number.isFinite(price)){
       const packs=Math.floor(row.qty/12);
@@ -357,12 +357,12 @@ function consultationText(rows) {
       }
       const subtotal=packs*(docena || 0)+(row.qty%12)*price;
       total+=subtotal;
-      details.push(priceText(p)+' · Subtotal '+money(subtotal));
+      details.push('Importe: '+money(subtotal));
     }else{complete=false;details.push('Precio a consultar');}
     return details.filter(Boolean).join('\n');
   });
-  return ['Hola, Lencería Rommell. Quisiera consultar disponibilidad:',...lines,
-    complete?'Total de referencia: '+money(total):'¿Me confirman el precio final?'].join('\n\n');
+  return ['¡Hola, Rommell! Me gustaría pedir:',...lines,
+    complete?'Total: '+money(total):'¿Me confirman el precio?', '¿Tienen disponibilidad? ¡Gracias!'].join('\n\n');
 }
 function consultationLink(){return whatsapp(consultationText(selection));}
 
@@ -529,8 +529,8 @@ inside.addEventListener('focusout', event => {
 updateSelectionCount();
 function showSaved() {
   let list = saved.map(i=>'<div class="savedrow"><button data-item="'+i+'">'+esc(products[i][0])+'</button><button data-fav="'+i+'" aria-label="Quitar '+esc(products[i][0])+' de favoritos">Quitar</button></div>').join('');
-  const names = saved.map(i=>productCodes[i]+' '+products[i][0]+' · '+records[i].category+' · '+(priceText(records[i]) || 'Precio a consultar')).join('\n');
-  openPanel('<h2>Mis favoritos</h2>'+(list || '<p>Guarda los modelos que te gustan tocando el corazón en el catálogo.</p>')+(list?'<a class="cta" data-consulta-favoritos target="_blank" rel="noopener" href="'+whatsapp('Hola, Rommell. Me interesan estos estilos: '+names+'. ¿Podrían enviarme opciones al por mayor?')+'">Consultar mi selección</a>':''));
+  const names=saved.map(i=>'• '+products[i][0]).join('\n');
+  openPanel('<h2>Mis favoritos</h2>'+(list || '<p>Guarda los modelos que te gustan tocando el corazón en el catálogo.</p>')+(list?'<a class="cta" data-consulta-favoritos target="_blank" rel="noopener" href="'+whatsapp('¡Hola, Rommell! Me gustaron estos modelos:\n'+names+'\n¿Los tienen disponibles? ¡Gracias!')+'">Consultar mi selección</a>':''));
 }
 document.addEventListener('click', event => {
   const el = event.target.closest('button,a');

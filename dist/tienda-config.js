@@ -44,6 +44,8 @@ function tarifas(prenda) {
   if (prenda.tarifaEditada) return {unidad:prenda.price, docena:prenda.docena};
   const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   for (const texto of [prenda.name, prenda.type, prenda.category].map(normalizar)) {
+    if (/\bbatas?\b/.test(texto)) return {unidad:110,docena:900};
+    if (/\bhallowe{1,2}n\b/.test(texto)) return {unidad:100,docena:850};
     if (/\b(arabes?|bella genio)\b/.test(texto)) return {unidad:180,docena:null};
     if (/\b(policias?|colegialas?|conejitas?|marineras?|gatas?|enfermeras?|militar(?:es)?|mucamas?|caperucita roja|mamanuelas?)\b/.test(texto)) return {unidad:100,docena:850};
   }
