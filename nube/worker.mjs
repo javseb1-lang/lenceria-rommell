@@ -15,14 +15,16 @@ async function authorized(request, password) {
   return crypto.subtle.timingSafeEqual(a,b);
 }
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
     const url=new URL(request.url), path=url.pathname;
     if (path==='/') return Response.redirect(new URL('/dist/',url),302);
+    const media=/^\/dist\/fotos\/([a-f0-9]{64})\/(p|c|0|[1-9]\d{0,7})\.(jpeg|png|webp)$/.exec(path);
+    if(media && !['GET','HEAD'].includes(request.method))return json({error:'Método inválido'},405);
     const photo=/^\/p\/(0|[1-9]\d{0,3})(\/imagen)?$/.exec(path);
     if(photo && (!['GET','HEAD'].includes(request.method) || Number(photo[1])>=2000))return json({error:'Ruta desconocida'},404);
     const catalogue=path==='/dist/catalog-data.js', op=api[request.method+' '+path];
     const admin=['/admin','/admin/','/admin.html','/admin.css','/admin.js'].includes(path);
-    if (!photo && !catalogue && !op && !admin) {
+    if (!media && !photo && !catalogue && !op && !admin) {
       if (!path.startsWith('/dist/')) return json({error:'Ruta desconocida'},404);
       return env.ASSETS.fetch(request);
     }
@@ -51,6 +53,26 @@ export default {
       return text?JSON.parse(text):null;
     }
     try {
+      if(media){
+        const cache=globalThis.caches?.default;
+        const key=new Request(url.origin+path);
+        const head=request.method==='HEAD';
+        const hit=await cache?.match(key).catch(()=>null);
+        if(hit)return head?new Response(null,{headers:hit.headers}):hit;
+        const src=await rpc('imagen_web',{key:media[1],slot:media[2]});
+        const prefix='data:image/'+media[3]+';base64,';
+        if(typeof src!=='string'||src.slice(0,prefix.length).toLowerCase()!==prefix)return json({error:'Foto no disponible'},404);
+        let bytes=null;
+        if(!head){
+          const binary=atob(src.slice(prefix.length));
+          bytes=new Uint8Array(binary.length);
+          for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+        }
+        const response=new Response(bytes,{headers:{'Content-Type':'image/'+media[3],
+          'Cache-Control':'public, max-age=86400, s-maxage=3600, immutable','X-Content-Type-Options':'nosniff'}});
+        if(!head && cache && ctx)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
+        return response;
+      }
       if(photo){
         const id=Number(photo[1]), color=(url.searchParams.get('color') || '').slice(0,100);
         const record=await rpc('foto_publica',{id,color});
@@ -73,7 +95,7 @@ export default {
         return new Response(request.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=120'}});
       }
       if (catalogue || op==='leer') {
-        const read=catalogue?'publico':'leer';
+        const read=catalogue?(url.searchParams.get('ligero')==='1'?'vitrina':'publico'):'leer';
         let result=await rpc(read);
         if (!result) {
           const seed=await env.ASSETS.fetch(new Request(new URL('/semilla.json',url)));
@@ -82,6 +104,7 @@ export default {
           result=await rpc(read);
         }
         if (!catalogue) return json(result);
+        if(read==='vitrina' && !Array.isArray(result?.products))result=await rpc('publico');
         return new Response('window.ROMMELL_CATALOG = '+JSON.stringify(result)+';',{
           headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
         });

@@ -9,13 +9,12 @@ const categories = ['Todos', ...tienda.categorias.filter(c=>categoriasConPrendas
 const portada = document.querySelector('.portada-foto');
 const portadaPredeterminada='assets/rommell-cover-photo.webp';
 const portadaActual=['assets/rommell-cover.webp','assets/portada-rommell.webp','assets/rommell-cover-brand.webp'].includes(tienda.portada)?portadaPredeterminada:tienda.portada;
-portada.src = portadaActual;
-document.querySelector('.portada-mobile').srcset=portadaActual===portadaPredeterminada?'assets/rommell-cover-mobile-photo.webp':portadaActual;
-if(portadaActual===portadaPredeterminada){
-  const hero=portada.closest('#inicio');
-  portada.src='assets/oro-pc.webp';
-  document.querySelector('.portada-mobile').srcset='assets/oro-cel.webp';
-  hero.classList.add('campana-oro');
+const hero=portada.closest('#inicio');
+if(portadaActual!==portadaPredeterminada){
+  hero.classList.remove('campana-oro');
+  document.querySelector('.portada-mobile').srcset=portadaActual;
+  portada.src=portadaActual;
+}else{
   const media=document.createElement('div');
   media.className='oro-luz';media.setAttribute('aria-hidden','true');hero.append(media);
   function iluminar(event){
@@ -109,10 +108,12 @@ function applySeasonalCollection() {
     img.before(frame);frame.append(img);
     img.onload=()=>frame.classList.toggle('tall-source',img.naturalWidth/img.naturalHeight<0.61);
   }
+  let nearby=false;
   let page=0, paused=motion.matches, timer;
   const play=$('#season-play');
   function display(step=0){
     clearTimeout(timer);
+    if(!nearby)return;
     const perPage=wide.matches?2:1;
     const pages=Math.ceil(items.length/perPage);
     page=(page+step+pages)%pages;
@@ -139,7 +140,10 @@ function applySeasonalCollection() {
   motion.addEventListener('change',()=>{paused=motion.matches;display();});
   document.addEventListener('visibilitychange',()=>display());
   new MutationObserver(()=>display()).observe(dialog,{attributes:true,attributeFilter:['open']});
-  display();
+  new IntersectionObserver(([entry])=>{
+    nearby=entry.isIntersecting;
+    display();
+  },{rootMargin:'320px 0px'}).observe(gallery);
 }
 applySeasonalCollection();
 function toneSelector(id) {
@@ -196,6 +200,15 @@ for (const material of [...new Set(activeRecords.map(materialOf).filter(Boolean)
 materialSelect.addEventListener('change', () => {pageIndex=0;render();});
 let pageIndex=0;
 const pageSize=10;
+const gridPhotos=new IntersectionObserver(entries=>{
+  for(const {target:img,isIntersecting} of entries){
+    if(!isIntersecting || !img.isConnected)continue;
+    gridPhotos.unobserve(img);
+    if(!img.hasAttribute('src'))img.src=catalogPhoto(Number(img.dataset.colored));
+    if(img.complete)img.removeAttribute('data-pending');
+    else img.onload=img.onerror=()=>img.removeAttribute('data-pending');
+  }
+},{rootMargin:'450px 0px'});
 function render() {
   $('.filters').innerHTML = categories.map(c => '<button data-cat="'+esc(c)+'" aria-pressed="'+(c===category)+'">'+esc(c)+'</button>').join('');
   const available = [...new Set(activeRecords.filter(p=>category==='Todos' || p.category===category).map(p=>p.type))];
@@ -211,10 +224,12 @@ function render() {
   const pages=Math.max(1,Math.ceil(matches.length/pageSize));
   pageIndex=Math.min(pageIndex,pages-1);
   const first=pageIndex*pageSize;
+  gridPhotos.disconnect();
   grid.innerHTML=matches.slice(first,first+pageSize).map(record=>{
     const i=record.id;
-    return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img loading="lazy" alt="'+esc(record.name)+'" data-colored="'+i+'" src="'+esc(catalogPhoto(i,currentTone(i)))+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
+    return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img decoding="async" data-pending alt="'+esc(record.name)+'" data-colored="'+i+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
   }).join('') || '<p>Sin modelos disponibles para esta selección.</p>';
+  grid.querySelectorAll('img[data-pending]').forEach(img=>gridPhotos.observe(img));
   if(pages>1){
     const pager=document.createElement('div');
     pager.className='catalog-pages';

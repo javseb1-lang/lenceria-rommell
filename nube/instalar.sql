@@ -75,6 +75,50 @@ begin
     delete from rommell.prendas_pendientes;
   end if;
 end $migration$;
+-- Proyección pequeña para la tienda. El panel conserva las imágenes originales.
+create table if not exists rommell.vitrina (
+  clave text primary key references rommell.contenido(clave) on delete cascade,
+  ficha jsonb not null
+);
+revoke all on rommell.vitrina from public,anon,authenticated;
+create or replace function rommell.ruta_web(k text, indice text, foto text)
+returns text language sql immutable strict set search_path=pg_catalog as $url$
+  select case when left(foto,11)='data:image/' then
+    '/dist/fotos/'||k||'/'||indice||'.'||lower(split_part(split_part(left(foto,26),';',1),'/',2))
+    else foto end
+$url$;
+create or replace function rommell.resumen_web(k text, v jsonb)
+returns jsonb language plpgsql immutable set search_path=pg_catalog,rommell as $web$
+declare variantes jsonb;
+begin
+  if jsonb_typeof(v)='string' then return to_jsonb(ruta_web(k,'c',v#>>'{}')); end if;
+  if v->>'deleted'='true' then return jsonb_build_object('id',v->'id','deleted',true); end if;
+  if v->>'image' is not null then
+    v:=jsonb_set(v,'{image}',to_jsonb(ruta_web(k,'p',v->>'image')));
+  end if;
+  if jsonb_typeof(v->'variants')='array' then
+    select jsonb_agg(case when x->>'image' is not null then
+      jsonb_set(x,'{image}',to_jsonb(ruta_web(k,(n-1)::text,x->>'image'))) else x end order by n)
+    into variantes from jsonb_array_elements(v->'variants') with ordinality t(x,n);
+    if variantes is not null then v:=jsonb_set(v,'{variants}',variantes); end if;
+  end if;
+  return v;
+end $web$;
+create or replace function rommell.indexar_web() returns trigger
+language plpgsql set search_path=pg_catalog,rommell as $idx$
+begin
+  insert into vitrina values(new.clave,resumen_web(new.clave,new.valor))
+    on conflict(clave) do update set ficha=excluded.ficha;
+  return new;
+end $idx$;
+revoke all on function rommell.indexar_web(),rommell.resumen_web(text,jsonb),rommell.ruta_web(text,text,text) from public,anon,authenticated;
+drop trigger if exists indice_web on rommell.contenido;
+create trigger indice_web after insert or update on rommell.contenido
+for each row execute function rommell.indexar_web();
+insert into rommell.vitrina
+  select clave,rommell.resumen_web(clave,valor) from rommell.contenido b
+  where not exists(select from rommell.vitrina w where w.clave=b.clave)
+  on conflict do nothing;
 -- Solo la función del servidor puede acceder a este esquema.
 create or replace function public.rommell_api(op text, p jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, rommell as $$
@@ -85,6 +129,26 @@ begin
   if op='iniciar' then
     insert into catalogo(id,draft,live) select true,m,m from (select rommell.empaquetar(p) m) inicial where not exists(select 1 from catalogo) on conflict do nothing;
     return 'true';
+  end if;
+  if op='vitrina' then
+    select live into resultado from catalogo where id;
+    if resultado is null then return null; end if;
+    if resultado#>>'{tienda,portada,foto}' is not null then
+      resultado:=jsonb_set(resultado,'{tienda,portada}',(select ficha from vitrina where clave=resultado#>>'{tienda,portada,foto}'));
+    end if;
+    return jsonb_set(resultado,'{products}',(select coalesce(jsonb_agg(w.ficha order by n),'[]'::jsonb)
+      from jsonb_array_elements_text(resultado->'products') with ordinality t(k,n)
+      join vitrina w on w.clave=t.k));
+  end if;
+  if op='imagen_web' then
+    select live into resultado from catalogo where id;
+    if p->>'slot'='c' then
+      return (select valor from contenido where clave=p->>'key' and clave=resultado#>>'{tienda,portada,foto}');
+    end if;
+    select b.valor into nueva_ficha from contenido b join vitrina w using(clave)
+      where b.clave=p->>'key' and (resultado->'products') ? b.clave and w.ficha->>'deleted' is distinct from 'true';
+    if p->>'slot'='p' then return nueva_ficha->'image'; end if;
+    return nueva_ficha->'variants'->((p->>'slot')::int)->'image';
   end if;
   if op='foto_publica' then
     select v.valor into nueva_ficha from catalogo c1 join contenido v

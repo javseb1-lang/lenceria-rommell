@@ -51,3 +51,4 @@ dialog.visor-prenda button{min-height:44px;border:1px solid #cba27b;border-radiu
 #catalogo .catalog-pages{grid-column:1/-1;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;padding-block:18px;color:#631b32}
 .catalog-pages button{border:1px solid #ae7e75;border-radius:24px;padding:10px 16px;min-height:44px;background:#fff1ea;color:inherit}
 .catalog-pages button:disabled{opacity:.45}
+#catalogo .card .photo img[data-pending]{width:clamp(148px,22vw,330px);aspect-ratio:2/3;color:transparent}

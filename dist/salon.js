@@ -13,9 +13,10 @@
     button.append(new Image());
     track.append(button);return button;
   });
-  let phase=0, paused=motion.matches, last=0, frame, visible=true;
+  let phase=0, paused=motion.matches, last=0, frame, visible=false, nearby=false;
   let radius=stage.clientWidth*.35;
   function draw(){
+    if(!nearby)return;
     const first=Math.floor(phase)-Math.floor((slots-1)/2);
     for(let i=0;i<slots;i++){
       const position=first+i;
@@ -41,7 +42,7 @@
     cancelAnimationFrame(frame);last=0;draw();
     play.textContent=paused?'Reproducir':'Pausar';
     play.setAttribute('aria-pressed',String(paused));
-    if(count>1&&!paused&&visible&&!document.hidden&&!document.querySelector('dialog').open)frame=requestAnimationFrame(tick);
+    if(count>1&&!paused&&nearby&&visible&&!document.hidden&&!document.querySelector('dialog').open)frame=requestAnimationFrame(tick);
   }
   play.hidden=count===1;
   play.onclick=()=>{paused=!paused;sync();};
@@ -53,6 +54,7 @@
     sync();cards.find(c=>c.tabIndex===0)?.focus();
   };
   new ResizeObserver(()=>{radius=stage.clientWidth*.35;draw();}).observe(stage);
+  new IntersectionObserver(([entry])=>{nearby=entry.isIntersecting;sync();},{rootMargin:'200px 0px'}).observe(stage);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(stage);
   new MutationObserver(sync).observe(document.querySelector('dialog'),{attributes:true,attributeFilter:['open']});
   motion.onchange=()=>{paused=motion.matches;sync();};
