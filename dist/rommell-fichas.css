@@ -52,3 +52,12 @@ dialog.visor-prenda button{min-height:44px;border:1px solid #cba27b;border-radiu
 .catalog-pages button{border:1px solid #ae7e75;border-radius:24px;padding:10px 16px;min-height:44px;background:#fff1ea;color:inherit}
 .catalog-pages button:disabled{opacity:.45}
 #catalogo .card .photo img[data-pending]{width:clamp(148px,22vw,330px);aspect-ratio:2/3;color:transparent}
+
+.avance-salon{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:2%;pointer-events:none}
+.avance-salon i,.catalog-wait{background:linear-gradient(135deg,#55212e,#8e3e4a,#481428);border:1px solid #dcae75;border-radius:18px;color:#ffe5c1}
+.avance-salon i{height:76%;width:clamp(110px,22vw,275px);display:grid;place-items:center}
+.avance-salon i:before{content:"R";font:italic 52px Georgia;opacity:.65}
+.avance-salon i:first-child{transform:rotate(-6deg) scale(.9)}
+.avance-salon i:last-child{transform:rotate(6deg) scale(.9)}
+#seleccion .orbit-card:not(.loaded){visibility:hidden}
+.catalog-wait{grid-column:1/-1;text-align:center;padding:2rem}

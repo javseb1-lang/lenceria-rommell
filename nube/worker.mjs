@@ -52,6 +52,9 @@ export default {
       const text=await response.text();
       return text?JSON.parse(text):null;
     }
+    // Solo la vitrina pública tiene caché breve. El panel siempre consulta el original.
+    const edge=globalThis.caches?.default;
+    const publicKey=new Request(url.origin+'/dist/catalog-data.js?ligero=1');
     try {
       if(media){
         const cache=globalThis.caches?.default;
@@ -96,6 +99,11 @@ export default {
       }
       if (catalogue || op==='leer') {
         const read=catalogue?(url.searchParams.get('ligero')==='1'?'vitrina':'publico'):'leer';
+        const compact=read==='vitrina' && request.method==='GET';
+        if(compact && edge && !/no-cache|max-age=0/.test(request.headers.get('Cache-Control')||'')){
+          const cached=await edge.match(publicKey).catch(()=>null);
+          if(cached)return cached;
+        }
         let result=await rpc(read);
         if (!result) {
           const seed=await env.ASSETS.fetch(new Request(new URL('/semilla.json',url)));
@@ -105,9 +113,12 @@ export default {
         }
         if (!catalogue) return json(result);
         if(read==='vitrina' && !Array.isArray(result?.products))result=await rpc('publico');
-        return new Response('window.ROMMELL_CATALOG = '+JSON.stringify(result)+';',{
-          headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+        const cacheable=compact && Array.isArray(result?.products) && !result.products.some(p=>p.image?.startsWith('data:'));
+        const output=new Response('window.ROMMELL_CATALOG = '+JSON.stringify(result)+';',{
+          headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':cacheable?'public, max-age=0, s-maxage=30, must-revalidate':'no-store','X-Content-Type-Options':'nosniff'}
         });
+        if(cacheable && edge && ctx)ctx.waitUntil(edge.put(publicKey,output.clone()).catch(()=>{}));
+        return output;
       }
       let payload={};
       if (request.method==='POST') {
@@ -117,7 +128,9 @@ export default {
           !payload.ids.length || payload.ids.length>2000 || !payload.ids.every(i=>Number.isInteger(i)&&i>=0&&i<2000)))
           return json({error:'Actividad inválida'},400);
       } else if (op==='reportes') payload.dias=url.searchParams.get('dias');
-      return json(await rpc(op,payload));
+      const result=await rpc(op,payload);
+      if(op==='confirmar' && edge)await edge.delete(publicKey).catch(()=>{});
+      return json(result);
     } catch (error) {
       return error instanceof Response ? error : json({error:'No se pudo conectar con Supabase.'},503);
     }

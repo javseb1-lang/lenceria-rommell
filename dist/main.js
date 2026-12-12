@@ -12,11 +12,10 @@ const portadaActual=['assets/rommell-cover.webp','assets/portada-rommell.webp','
 const hero=portada.closest('#inicio');
 if(portadaActual!==portadaPredeterminada){
   hero.classList.remove('campana-oro');
+  hero.querySelector('.oro-luz')?.remove();
   document.querySelector('.portada-mobile').srcset=portadaActual;
   portada.src=portadaActual;
 }else{
-  const media=document.createElement('div');
-  media.className='oro-luz';media.setAttribute('aria-hidden','true');hero.append(media);
   function iluminar(event){
     const bounds=hero.getBoundingClientRect();
     hero.style.setProperty('--reflejo',(event.clientX-bounds.left)/bounds.width*100+'%');
@@ -204,11 +203,12 @@ const gridPhotos=new IntersectionObserver(entries=>{
   for(const {target:img,isIntersecting} of entries){
     if(!isIntersecting || !img.isConnected)continue;
     gridPhotos.unobserve(img);
+    img.fetchPriority=img.getBoundingClientRect().top<innerHeight?'auto':'low';
     if(!img.hasAttribute('src'))img.src=catalogPhoto(Number(img.dataset.colored));
     if(img.complete)img.removeAttribute('data-pending');
     else img.onload=img.onerror=()=>img.removeAttribute('data-pending');
   }
-},{rootMargin:'450px 0px'});
+},{rootMargin:'300px 0px'});
 function render() {
   $('.filters').innerHTML = categories.map(c => '<button data-cat="'+esc(c)+'" aria-pressed="'+(c===category)+'">'+esc(c)+'</button>').join('');
   const available = [...new Set(activeRecords.filter(p=>category==='Todos' || p.category===category).map(p=>p.type))];

@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import shutil
+import re
 root = Path(__file__).resolve().parents[1]
 out = root / "salida-rommell"
 out.mkdir(exist_ok=True)
@@ -20,3 +21,14 @@ for name in ("admin.html","admin.css","admin.js"):
     shutil.copyfile(root/name,out/name)
 shutil.copyfile(root/"nube/worker.mjs",out/"_worker.js")
 (out/"_routes.json").write_text(json.dumps({"version":1,"include":["/*"],"exclude":["/dist/assets/*","/dist/*.css"]}))
+
+# Entregar los estilos en el primer HTML sin cambiar el orden de la cascada.
+page = out/'dist/index.html'
+def inline_css(match):
+    css = (page.parent / match[1]).read_text(encoding='utf-8-sig')
+    if '</style' in css.lower():
+        raise ValueError('CSS no válido en ' + match[1])
+    return '<style>' + css + '</style>'
+html = re.sub(r'<link rel="stylesheet" href="([a-zA-Z0-9._-]+\.css)">', inline_css,
+              page.read_text(encoding='utf8'))
+page.write_text(html, encoding='utf8')
