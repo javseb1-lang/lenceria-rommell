@@ -1,3 +1,4 @@
+import {publicRoute,published,productPage,sitemap} from './seo.mjs';
 const project = 'https://vofdddiwdswmliurzhtq.supabase.co';
 const api = {
   'GET /api/catalogo':'leer', 'GET /api/respaldo':'respaldo', 'GET /api/reportes':'reportes',
@@ -17,14 +18,16 @@ async function authorized(request, password) {
 export default {
   async fetch(request,env,ctx) {
     const url=new URL(request.url), path=url.pathname;
-    if (path==='/') return Response.redirect(new URL('/dist/',url),302);
+    const route=publicRoute(request,url,env);
+    if(route)return route;
+    const map=path==='/sitemap.xml' && ['GET','HEAD'].includes(request.method);
     const media=/^\/dist\/fotos\/([a-f0-9]{64})\/(p|c|0|[1-9]\d{0,7})\.(jpeg|png|webp)$/.exec(path);
     if(media && !['GET','HEAD'].includes(request.method))return json({error:'Método inválido'},405);
     const photo=/^\/p\/(0|[1-9]\d{0,3})(\/imagen)?$/.exec(path);
     if(photo && (!['GET','HEAD'].includes(request.method) || Number(photo[1])>=2000))return json({error:'Ruta desconocida'},404);
     const catalogue=path==='/dist/catalog-data.js', op=api[request.method+' '+path];
     const admin=['/admin','/admin/','/admin.html','/admin.css','/admin.js'].includes(path);
-    if (!media && !photo && !catalogue && !op && !admin) {
+    if (!map && !media && !photo && !catalogue && !op && !admin) {
       if (!path.startsWith('/dist/')) return json({error:'Ruta desconocida'},404);
       return env.ASSETS.fetch(request);
     }
@@ -54,8 +57,25 @@ export default {
     }
     // Solo la vitrina pública tiene caché breve. El panel siempre consulta el original.
     const edge=globalThis.caches?.default;
-    const publicKey=new Request(url.origin+'/dist/catalog-data.js?ligero=1');
+    const publicKey=new Request(url.origin+'/dist/catalog-data.js?resumen=2');
+    async function compactCatalog(){
+      if(edge && !/no-cache|max-age=0/.test(request.headers.get('Cache-Control')||'')){
+        const cached=await edge.match(publicKey).catch(()=>null);
+        if(cached)return cached.json();
+      }
+      const data=await rpc('vitrina');
+      if(edge && ctx && Array.isArray(data?.products) && !data.products.some(p=>p.image?.startsWith('data:'))){
+        const response=Response.json(data,{headers:{'Cache-Control':'public, max-age=30'}});
+        ctx.waitUntil(edge.put(publicKey,response).catch(()=>{}));
+      }
+      return data;
+    }
     try {
+      if(map || (photo && !photo[2])){
+        const model=await compactCatalog();
+        const items=published(model);
+        return map?sitemap(request,items):productPage(request,items,Number(photo[1]),(url.searchParams.get('color')||'').slice(0,100));
+      }
       if(media){
         const cache=globalThis.caches?.default;
         const key=new Request(url.origin+path);
@@ -83,28 +103,22 @@ export default {
         let src=record.image;
         const tone=['Vino','Negro','Marfil'].indexOf(color);
         if(tone>=0 && [3,7].includes(id) && src==='assets/p'+id+'.webp')src='assets/'+(id===3?'corse':'set-0')+'-'+tone+'.webp';
-        if(photo[2]){
-          if(/^assets\/[a-z\d_-]+\.(png|webp|jpe?g)$/i.test(src))
-            return env.ASSETS.fetch(new Request(new URL('/dist/'+src,url),{method:request.method}));
-          const match=/^data:image\/(jpeg|png|webp);base64,/.exec(src);
-          if(!match)return json({error:'Foto no disponible'},404);
-          const bytes=request.method==='HEAD'?null:Uint8Array.from(atob(src.slice(match[0].length)),c=>c.charCodeAt(0));
-          return new Response(bytes,{headers:{'Content-Type':'image/'+match[1],'X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=120'}});
+        if(/^assets\/[a-z\d_-]+\.(png|webp|jpe?g)$/i.test(src))
+          return env.ASSETS.fetch(new Request(new URL('/dist/'+src,url),{method:request.method}));
+        const match=/^data:image\/(jpeg|png|webp);base64,/.exec(src);
+        if(!match)return json({error:'Foto no disponible'},404);
+        let bytes=null;
+        if(request.method!=='HEAD'){
+          const binary=atob(src.slice(match[0].length));
+          bytes=new Uint8Array(binary.length);
+          for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
         }
-        const escape=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-        const image=new URL(url);image.pathname+='/imagen';
-        const source=escape(image.href), title=escape(record.name+' · Lencería Rommell');
-        const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><meta property="og:type" content="website"><meta property="og:title" content="'+title+'"><meta property="og:image" content="'+source+'"></head><body style="background:#201016;color:white;text-align:center;font:18px Georgia"><h1>'+title+'</h1><img style="max-width:100%;max-height:78vh" src="'+source+'" alt="'+title+'"><p><a style="color:white" href="/dist/">Ver catálogo</a></p></body></html>';
-        return new Response(request.method==='HEAD'?null:html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=120'}});
+        return new Response(bytes,{headers:{'Content-Type':'image/'+match[1],'X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=120'}});
       }
       if (catalogue || op==='leer') {
         const read=catalogue?(url.searchParams.get('ligero')==='1'?'vitrina':'publico'):'leer';
         const compact=read==='vitrina' && request.method==='GET';
-        if(compact && edge && !/no-cache|max-age=0/.test(request.headers.get('Cache-Control')||'')){
-          const cached=await edge.match(publicKey).catch(()=>null);
-          if(cached)return cached;
-        }
-        let result=await rpc(read);
+        let result=compact?await compactCatalog():await rpc(read);
         if (!result) {
           const seed=await env.ASSETS.fetch(new Request(new URL('/semilla.json',url)));
           if (!seed.ok) return json({error:'Falta el catálogo inicial.'},503);
@@ -113,12 +127,9 @@ export default {
         }
         if (!catalogue) return json(result);
         if(read==='vitrina' && !Array.isArray(result?.products))result=await rpc('publico');
-        const cacheable=compact && Array.isArray(result?.products) && !result.products.some(p=>p.image?.startsWith('data:'));
-        const output=new Response('window.ROMMELL_CATALOG = '+JSON.stringify(result)+';',{
-          headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':cacheable?'public, max-age=0, s-maxage=30, must-revalidate':'no-store','X-Content-Type-Options':'nosniff'}
+        return new Response('window.ROMMELL_CATALOG = '+JSON.stringify(result)+';',{
+          headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
         });
-        if(cacheable && edge && ctx)ctx.waitUntil(edge.put(publicKey,output.clone()).catch(()=>{}));
-        return output;
       }
       let payload={};
       if (request.method==='POST') {

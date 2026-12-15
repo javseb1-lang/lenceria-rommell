@@ -1,7 +1,7 @@
 const categoriasIniciales = ['Trajes de fantasía','Colección navideña','Policías','Babydoll','Lencería','Ropa interior','Corsetería','Pijamas'];
 function opcionesTienda(model) {
   return {
-    telefono: '59169934240', portada: 'assets/rommell-cover-photo.webp', facebook: '', instagram: '', tiktok: '',
+    portada: 'assets/rommell-cover-photo.webp', facebook: '', instagram: '', tiktok: '',
     ...model.tienda,
     telefono:model.tienda?.contactoUnificado && /^[1-9]\d{6,14}$/.test(model.tienda.telefono) ? model.tienda.telefono : '59169934240',
     coleccionTemporada:model.tienda?.temporadaElegidaV3 ? model.tienda.coleccionTemporada : 'Colección navideña',
@@ -51,3 +51,6 @@ function tarifas(prenda) {
   }
   return {unidad:prenda.price,docena:prenda.docena};
 }
+
+// El Worker y el navegador usan las mismas tarifas públicas.
+if(typeof module!=='undefined' && module.exports)module.exports={tarifas};

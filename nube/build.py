@@ -31,4 +31,7 @@ def inline_css(match):
     return '<style>' + css + '</style>'
 html = re.sub(r'<link rel="stylesheet" href="([a-zA-Z0-9._-]+\.css)">', inline_css,
               page.read_text(encoding='utf8'))
+# La ruta pública es /. Las referencias #locales, incluidos los SVG, conservan su base.
+html = re.sub(r'((?:src|srcset|href)=")(?=assets/|[a-z-]+\.js[?"])', r'\1/dist/', html)
+html = re.sub(r"""(url\(["']?)assets/""", r'\1/dist/assets/', html)
 page.write_text(html, encoding='utf8')

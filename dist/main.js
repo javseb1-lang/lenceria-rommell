@@ -6,6 +6,10 @@ const types=records.map(p=>p.type);
 const tienda = opcionesTienda(window.ROMMELL_CATALOG);
 const categoriasConPrendas=new Set(activeRecords.map(p=>p.category));
 const categories = ['Todos', ...tienda.categorias.filter(c=>categoriasConPrendas.has(c))];
+// La portada pública vive en /, el editor local sigue en /dist/.
+function storeAsset(src){
+  return src?.startsWith('assets/') && location.pathname==='/' ? '/dist/'+src : src;
+}
 const portada = document.querySelector('.portada-foto');
 const portadaPredeterminada='assets/rommell-cover-photo.webp';
 const portadaActual=['assets/rommell-cover.webp','assets/portada-rommell.webp','assets/rommell-cover-brand.webp'].includes(tienda.portada)?portadaPredeterminada:tienda.portada;
@@ -13,8 +17,8 @@ const hero=portada.closest('#inicio');
 if(portadaActual!==portadaPredeterminada){
   hero.classList.remove('campana-oro');
   hero.querySelector('.oro-luz')?.remove();
-  document.querySelector('.portada-mobile').srcset=portadaActual;
-  portada.src=portadaActual;
+  document.querySelector('.portada-mobile').srcset=storeAsset(portadaActual);
+  portada.src=storeAsset(portadaActual);
 }else{
   function iluminar(event){
     const bounds=hero.getBoundingClientRect();
@@ -23,7 +27,7 @@ if(portadaActual!==portadaPredeterminada){
   hero.addEventListener('pointermove',iluminar);
   hero.addEventListener('pointerdown',iluminar);
 }
-portada.alt = 'Portada de Lencería Rommell';
+if(portadaActual!==portadaPredeterminada)portada.alt='Portada de Lencería Rommell';
 const redes = document.querySelector('#redes-rommell');
 const whatsappNumber=String(tienda.telefono||'').replace(/\D/g,'');
 const socialItems=[
@@ -75,9 +79,9 @@ const setPieces = [
 function catalogPhoto(id,color=currentTone(id),size='') {
   const record=records[id],variants=record.variants || [];
   const photo=variants.find(v=>v.color===color && v.image);
-  if(photo)return photo.image;
+  if(photo)return storeAsset(photo.image);
   const chosenIllustration=record.image==='assets/p'+id+'.webp' && variantPrefix[id] && tones.includes(color);
-  return chosenIllustration ? 'assets/'+variantPrefix[id]+'-'+tones.indexOf(color)+'.webp' : record.image;
+  return storeAsset(chosenIllustration ? 'assets/'+variantPrefix[id]+'-'+tones.indexOf(color)+'.webp' : record.image);
 }
 function currentTone(id) {
   return chosenTone[id] ?? colorsFor(id)[0] ?? '';
@@ -227,7 +231,7 @@ function render() {
   gridPhotos.disconnect();
   grid.innerHTML=matches.slice(first,first+pageSize).map(record=>{
     const i=record.id;
-    return '<article class="card"><button class="item" data-item="'+i+'"><span class="photo"><img decoding="async" data-pending alt="'+esc(record.name)+'" data-colored="'+i+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></button>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
+    return '<article class="card"><a class="item" href="/p/'+i+'" aria-haspopup="dialog" data-item="'+i+'"><span class="photo"><img decoding="async" data-pending alt="'+esc(record.name)+'" data-colored="'+i+'"><span class="view">Ver prenda</span></span><span class="meta">'+esc(record.category)+' · '+esc(productCodes[i])+'</span><strong>'+esc(record.name)+'</strong></a>'+toneSelector(i)+'<button class="fav" data-fav="'+i+'" aria-label="Favorito: '+esc(record.name)+'" aria-pressed="'+saved.includes(i)+'"><svg><use href="#heart"/></svg></button></article>';
   }).join('') || '<p>Sin modelos disponibles para esta selección.</p>';
   grid.querySelectorAll('img[data-pending]').forEach(img=>gridPhotos.observe(img));
   if(pages>1){
@@ -542,7 +546,7 @@ function showOrder() {
     const isSet = row.kind === 'set';
     const name = isSet ? 'Conjunto personalizado' : products[row.item][0];
     const thumb = isSet ? `<span class="order-set-thumb">${row.parts.map(part=>`
-      <img alt="" src="assets/set-${part.piece}-${tones.indexOf(part.color)}.webp">`).join('')}</span>` :
+      <img alt="" src="${storeAsset('assets/set-'+part.piece+'-'+tones.indexOf(part.color)+'.webp')}">`).join('')}</span>` :
       `<button class="order-thumb" aria-label="Ver ${esc(name)}" data-item="${row.item}"><img src="${esc(catalogPhoto(row.item,row.color,row.size))}" alt=""></button>`;
     return `<article class="order-line">${thumb}
       <div class="order-line-detail">
@@ -635,6 +639,10 @@ document.addEventListener('click', event => {
   if (el.dataset.cat) {
     materialSelect.value=''; garment=''; category = el.dataset.cat; pageIndex=0; $('#q').value=''; render();
   } else if (el.dataset.item!==undefined) {
+    if(el.matches('a.item')){
+      if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+      event.preventDefault();
+    }
     showItem(Number(el.dataset.item));
   } else if (el.dataset.fav!==undefined) {
     const i=Number(el.dataset.fav);
@@ -668,7 +676,9 @@ $('.styles').addEventListener('change', event => {
 });
 $('#q').addEventListener('input', () => {pageIndex=0;render();});
 render();
-
+// El enlace de una ficha compartida abre el mismo detalle que la tarjeta.
+const initialProduct=/^#prenda-(\d{1,4})$/.exec(location.hash);
+if(initialProduct && products[Number(initialProduct[1])])showItem(Number(initialProduct[1]));
 
 // Las tiendas abiertas en otras pestañas deben mostrar el catálogo recién confirmado.
 window.addEventListener('storage', event => {
